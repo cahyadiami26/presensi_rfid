@@ -199,6 +199,135 @@ function tap_badge(string $type): string
     return '<span class="badge badge-' . $class . '">' . e($label) . '</span>';
 }
 
+/**
+ * Badge aksi log aktivitas.
+ */
+function action_badge(string $action): string
+{
+    $map = [
+        'create'      => ['success', 'Tambah'],
+        'update'      => ['info', 'Ubah'],
+        'delete'      => ['danger', 'Hapus'],
+        'login'       => ['primary', 'Login'],
+        'logout'      => ['secondary', 'Logout'],
+        'change_card' => ['warning', 'Ganti Kartu'],
+        'tap'         => ['info', 'Tap Presensi'],
+        'export'      => ['primary', 'Export'],
+        'print'       => ['primary', 'Cetak'],
+        'send_wa'     => ['success', 'Kirim WA'],
+    ];
+    [$class, $label] = $map[$action] ?? ['secondary', $action];
+    return '<span class="badge badge-' . $class . '">' . e($label) . '</span>';
+}
+
+/* ================================================================== */
+/* Paginasi                                                            */
+/* ================================================================== */
+
+/**
+ * Hitung batas paginasi.
+ *
+ * @return array{page:int, pages:int, per_page:int, offset:int, total:int}
+ */
+function paginate(int $total, int $page, int $perPage): array
+{
+    $pages = max(1, (int) ceil($total / max(1, $perPage)));
+    $page  = max(1, min($page, $pages));
+    return [
+        'page'     => $page,
+        'pages'    => $pages,
+        'per_page' => $perPage,
+        'offset'   => ($page - 1) * $perPage,
+        'total'    => $total,
+    ];
+}
+
+/**
+ * Render tombol paginasi (mempertahankan query string lain).
+ */
+function pagination_links(int $page, int $pages, array $queryParams = []): string
+{
+    if ($pages <= 1) {
+        return '';
+    }
+    $makeUrl = function (int $p) use ($queryParams): string {
+        $queryParams['page'] = $p;
+        return e($_SERVER['SCRIPT_NAME'] ?? '') . '?' . e(http_build_query($queryParams));
+    };
+
+    $html = '<nav class="pagination">';
+    $html .= $page > 1
+        ? '<a href="' . $makeUrl($page - 1) . '">&laquo;</a>'
+        : '<span class="is-disabled">&laquo;</span>';
+
+    $start = max(1, $page - 2);
+    $end   = min($pages, $page + 2);
+    if ($start > 1) {
+        $html .= '<a href="' . $makeUrl(1) . '">1</a>';
+        if ($start > 2) {
+            $html .= '<span class="is-disabled">&hellip;</span>';
+        }
+    }
+    for ($p = $start; $p <= $end; $p++) {
+        $html .= $p === $page
+            ? '<span class="is-active">' . $p . '</span>'
+            : '<a href="' . $makeUrl($p) . '">' . $p . '</a>';
+    }
+    if ($end < $pages) {
+        if ($end < $pages - 1) {
+            $html .= '<span class="is-disabled">&hellip;</span>';
+        }
+        $html .= '<a href="' . $makeUrl($pages) . '">' . $pages . '</a>';
+    }
+
+    $html .= $page < $pages
+        ? '<a href="' . $makeUrl($page + 1) . '">&raquo;</a>'
+        : '<span class="is-disabled">&raquo;</span>';
+    $html .= '</nav>';
+    return $html;
+}
+
+/**
+ * Info "menampilkan X–Y dari Z data".
+ */
+function pagination_info(array $pg): string
+{
+    if ($pg['total'] === 0) {
+        return '<div class="pagination-info">Tidak ada data.</div>';
+    }
+    $from = $pg['offset'] + 1;
+    $to   = min($pg['offset'] + $pg['per_page'], $pg['total']);
+    return '<div class="pagination-info">Menampilkan ' . number_format($from) . '&ndash;'
+        . number_format($to) . ' dari ' . number_format($pg['total']) . ' data</div>';
+}
+
+/**
+ * Normalisasi input jam HTML (HH:MM) ke format DB (HH:MM:SS).
+ */
+function normalize_time(string $time, string $default = '00:00:00'): string
+{
+    $time = trim($time);
+    if (preg_match('/^\d{2}:\d{2}$/', $time)) {
+        return $time . ':00';
+    }
+    if (preg_match('/^\d{2}:\d{2}:\d{2}$/', $time)) {
+        return $time;
+    }
+    return $default;
+}
+
+/**
+ * Potong teks panjang (untuk tampilan tabel).
+ */
+function truncate(?string $text, int $length = 60): string
+{
+    $text = (string) $text;
+    if (mb_strlen($text) <= $length) {
+        return $text;
+    }
+    return mb_substr($text, 0, $length - 1) . '&hellip;';
+}
+
 /* ================================================================== */
 /* Database Helpers                                                    */
 /* ================================================================== */

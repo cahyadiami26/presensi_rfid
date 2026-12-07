@@ -869,6 +869,133 @@ img { max-width: 100%; }
 .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 /* ==================================================================
+   Page Head & Filter Bar
+   ================================================================== */
+.page-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+}
+.page-head h1 { margin: 0 0 4px; font-size: 22px; }
+.page-head p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+.filter-bar {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+.filter-bar .form-group { margin: 0; min-width: 170px; flex: 1; }
+.filter-bar .btn { height: 42px; }
+.filter-bar .filter-reset { height: 42px; }
+
+/* ==================================================================
+   Paginasi
+   ================================================================== */
+.pagination {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 16px 22px;
+    flex-wrap: wrap;
+}
+.pagination a,
+.pagination span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    color: var(--body);
+    font-size: 13px;
+    font-weight: 500;
+    background: #fff;
+}
+.pagination a:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+.pagination .is-active {
+    background: var(--primary-gradient);
+    color: #fff;
+    border-color: transparent;
+}
+.pagination .is-disabled { opacity: .45; pointer-events: none; }
+.pagination-info { padding: 0 22px 16px; color: var(--muted); font-size: 12.5px; }
+
+/* ==================================================================
+   Avatar tabel & aksi baris
+   ================================================================== */
+.avatar-sm {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+.avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
+.cell-user { display: flex; align-items: center; gap: 11px; }
+.cell-user .cell-meta { display: flex; flex-direction: column; line-height: 1.3; }
+.cell-user .cell-meta strong { color: var(--navy); font-size: 13.5px; }
+.cell-user .cell-meta small { color: var(--muted); font-size: 11.5px; }
+
+.row-actions { display: flex; gap: 6px; }
+.row-actions form { display: inline; }
+
+/* ==================================================================
+   Daftar informasi (detail)
+   ================================================================== */
+.info-list {
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    gap: 9px 16px;
+    font-size: 13.5px;
+    margin: 0;
+}
+.info-list dt { color: var(--muted); }
+.info-list dd { margin: 0; color: var(--navy); font-weight: 500; }
+
+/* ==================================================================
+   Ringkasan rekap (kartu kecil dalam baris)
+   ================================================================== */
+.rekap-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+.rekap-item {
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+}
+.rekap-item .rekap-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.2;
+}
+.rekap-item .rekap-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.table tfoot td {
+    background: #fbfbfe;
+    font-weight: 700;
+    color: var(--navy);
+    border-top: 2px solid var(--line);
+}
+
+/* ==================================================================
    Responsive
    ================================================================== */
 @media (max-width: 1024px) {

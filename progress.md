@@ -11,7 +11,7 @@
 |-------|----------------------------------------------------|--------|
 | 1     | Rancangan proyek (projects.md, progress.md, README.md) | ✅ |
 | 2     | Fondasi web app (struktur, config, database, layout, login, dashboard awal) | ✅ |
-| 3     | Modul Superadmin (CRUD group & admin, lihat anggota, rekap group) | ⬜ |
+| 3     | Modul Superadmin (CRUD group & admin, lihat anggota, rekap group) | ✅ |
 | 4     | Modul Admin Group (setting group, terminal, anggota, perubahan kartu) | ⬜ |
 | 5     | Mesin presensi + rekap + cetak PDF (domPDF manual) | ⬜ |
 | 6     | REST API v1 Android + notifikasi WhatsApp Fonnte   | ⬜ |
@@ -86,13 +86,44 @@ Catatan:
 
 ---
 
-### ⬜ Batch 3 — Modul Superadmin
-Rencana:
-- [ ] CRUD group/institusi (nama, alamat, telp, email, logo, jam kerja)
-- [ ] CRUD admin group
-- [ ] Lihat data anggota per group
-- [ ] Rekap data group
-- [ ] Log aktivitas global
+### ✅ Batch 3 — Modul Superadmin
+**Tanggal:** 2026-12-07
+
+Dikerjakan:
+- [x] `superadmin/groups.php` — daftar group: pencarian, paginasi, ringkasan
+      (jumlah anggota/terminal, jam kerja, status), aksi cepat (lihat anggota,
+      rekap, ubah, hapus)
+- [x] `superadmin/group_form.php` — tambah/ubah group: nama, alamat, telepon,
+      email, logo (unggah + hapus), jam masuk/pulang, toleransi terlambat,
+      status aktif — dengan validasi & pesan galat
+- [x] `superadmin/admins.php` — daftar admin group: pencarian, filter group,
+      paginasi, status, login terakhir
+- [x] `superadmin/admin_form.php` — tambah/ubah admin: nama, group tujuan,
+      username (unik), password (bcrypt; opsional saat ubah), email, telepon,
+      status — api_token dibuat otomatis
+- [x] `superadmin/members_view.php` — lihat anggota seluruh group (read-only):
+      filter group/status, pencarian (nama/NIK/RFID/divisi), paginasi
+- [x] `superadmin/rekap.php` — rekap kehadiran per anggota per group:
+      periode harian/mingguan/bulanan/custom, ringkasan (anggota, total masuk,
+      hadir, terlambat, pulang, ketepatan waktu), tabel + baris total
+- [x] `superadmin/logs.php` — log aktivitas global (immutable): filter aksi,
+      entitas, tanggal, pencarian — badge aksi berwarna, paginasi
+- [x] Helper baru: paginasi (paginate/pagination_links/pagination_info),
+      action_badge, normalize_time, truncate
+- [x] Guard immutability: hapus group yang memiliki riwayat kehadiran
+      **ditolak** (dianjurkan nonaktifkan) agar data historis tidak terhapus
+
+Pengujian (lulus):
+- [x] Lint PHP semua file valid
+- [x] CRUD group: tambah, ubah, hapus (tanpa kehadiran) — tercatat di log
+- [x] Guard hapus group bersama data kehadiran → ditolak dengan pesan jelas
+- [x] CRUD admin group: tambah, ubah, hapus — username unik divalidasi
+- [x] Lihat anggota lintas group + filter
+- [x] Rekap bulanan menampilkan ringkasan & tabel per anggota
+- [x] Log mencatat seluruh aksi (Tambah/Ubah/Hapus) + filter bekerja
+- [x] Role guard: admin.demo ditolak mengakses seluruh halaman superadmin
+
+---
 
 ### ⬜ Batch 4 — Modul Admin Group
 Rencana:
@@ -135,3 +166,4 @@ Rencana:
 |---------------|-------|---------------------------------------------|
 | 2026-12-07    | 1     | Rancangan awal proyek dibuat                |
 | 2026-12-07    | 2     | Fondasi web app: struktur, DB, layout Azia, login, dashboard |
+| 2026-12-07    | 3     | Modul superadmin: CRUD group & admin, anggota, rekap, log |
