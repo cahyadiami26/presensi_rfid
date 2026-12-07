@@ -267,12 +267,33 @@ Catatan teknis pengujian:
 - `api/.htaccess` meneruskan header `Authorization` (CGI/FastCGI sering
   membuangnya).
 
-### ⬜ Batch 7 — Firmware ESP32
-Rencana:
-- [ ] Mode AP `presensiterminal_<HWID>` + portal konfigurasi WiFi (scan, pilih, simpan ke NVS)
-- [ ] Koneksi STA + NTP (WIB)
-- [ ] Baca RFID (MFRC522), POST HWID+RFID ke server
-- [ ] Tampilan LCD 20x4 (hasil presensi), buzzer, LED
+### ✅ Batch 7 — Firmware ESP32 — **SELESAI**
+
+- [x] `firmware/presensi_terminal/presensi_terminal.ino` (Arduino IDE, sketch
+      tunggal 660+ baris, komentar Indonesia) + `firmware/README.md` (wiring,
+      library, flashing, portal, troubleshooting).
+- [x] **Mode AP `presensiterminal_<HWID>`** (open) saat WiFi belum di-set /
+      gagal > 2 menit — LCD menampilkan SSID + IP 192.168.4.1.
+- [x] **Halaman web konfigurasi** (`http://192.168.4.1`, juga bisa diakses saat
+      mode STA): scan WiFi → pilih SSID, password, URL server, tombol
+      **Simpan & Restart** (NVS Preferences) + **Reset Pengaturan**.
+      Reset cepat: **tahan tombol BOOT (GPIO0) ±3 detik saat power-on**.
+- [x] **Koneksi STA + NTP WIB** (pool.ntp.org, UTC+7) — jam & tanggal di LCD;
+      watchdog sambung-ulang otomatis; putus > 2 menit → kembali ke mode AP.
+- [x] **Baca RFID MFRC522** (SS=5, RST=2, SPI VSPI) → UID HEX kapital →
+      `POST {"hwid","rfid","rssi"}` ke `/api/v1/terminal/presensi` →
+      balasan server (nama, jenis, status, jam — waktu ditentukan server)
+      ditampilkan di **LCD 20×4 (0x27)** sesuai format projects.md §7.4.
+- [x] **Buzzer 12 / LED 13 / busyled 14**: bip 1× + LED berkedip = sukses/info,
+      bip 3× = gagal; busyled menyala saat HTTP; debounce kartu 3 detik.
+- [x] Semua pin & konstanta sesuai projects.md §10.1–10.2 (HWID 4-hex `#define`
+      per unit, `SERVER_URL_DEFAULT` dapat dioverride via portal tanpa flash).
+
+**Pengujian:** review struktural (keseimbangan {} () [], seluruh fungsi wajib
+ada, raw-string HTML valid). Kompilasi/upload ke perangkat fisik dilakukan
+pengguna (Arduino IDE + board ESP32 — tidak dapat diuji di sandbox).
+Simulasi alur tap end-to-end sudah teruji di sisi server pada Batch 5–6
+(endpoint + kode balasan LCD `OK`/`SUDAH_*`/galat).
 
 ### ⬜ Batch 8 — Finalisasi
 Rencana:
@@ -292,3 +313,4 @@ Rencana:
 | 2026-12-07    | 4     | Modul admin group: setting, terminal, anggota, perubahan kartu |
 | 2026-12-07    | 5     | Mesin presensi + rekap + cetak PDF (domPDF manual) |
 | 2026-12-07    | 6     | REST API v1 Android + notifikasi WhatsApp Fonnte |
+| 2026-12-07    | 7     | Firmware ESP32 (AP portal, NTP, RFID, LCD, buzzer) |

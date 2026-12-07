@@ -613,8 +613,8 @@ Catatan:
      - Input password WiFi.
      - Input URL server.
      - Tombol **Simpan** → tersimpan ke NVS → ESP32 restart → mode STA.
-   - (Tersedia juga tombol "Reset pengaturan" di halaman web & pola tekan
-     tombol untuk kembali ke mode AP.)
+   - (Tersedia juga tombol "Reset pengaturan" di halaman web; **tahan tombol
+     BOOT (GPIO0) ±3 detik saat power-on** untuk kembali ke mode AP.)
 2. **Mode STA (operasional)** — menyambung ke WiFi tersimpan:
    - Sinkron waktu NTP (`pool.ntp.org`, zona `WIB`), tampilkan jam di LCD.
    - Menunggu tap kartu: `SIAP — TEMPEL KARTU`.
