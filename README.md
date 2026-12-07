@@ -121,6 +121,20 @@ mysql -u root -p hadirqu < database/hadirqu.sql
 
 Buka browser: `http://localhost/presensi_rfid/` lalu login dengan akun di atas.
 
+### 4.5 Mode Demo Portabel (tanpa MySQL)
+
+Untuk sekadar mencoba aplikasi tanpa MySQL, HadirQu menyediakan **mode demo
+SQLite**. Jalankan server PHP bawaan dengan environment variable:
+
+```bash
+HADIRQU_DB_DRIVER=sqlite php -S 0.0.0.0:8080
+```
+
+Database demo (`database/hadirqu.sqlite`) dibuat otomatis beserta data contoh.
+Untuk produksi, **selalu** gunakan MySQL (`HADIRQU_DB_DRIVER` tidak perlu
+di-set — default-nya `mysql`). Konfigurasi juga bisa diubah di
+`config/config.php` (`DB_DRIVER`).
+
 ---
 
 ## 5. Instalasi domPDF (Manual Tanpa Composer)

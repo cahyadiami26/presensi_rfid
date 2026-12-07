@@ -1,0 +1,2 @@
+# Larang akses langsung ke folder konfigurasi dari web
+Require all denied

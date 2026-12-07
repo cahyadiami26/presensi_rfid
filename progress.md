@@ -10,7 +10,7 @@
 | Batch | Deskripsi                                          | Status |
 |-------|----------------------------------------------------|--------|
 | 1     | Rancangan proyek (projects.md, progress.md, README.md) | ✅ |
-| 2     | Fondasi web app (struktur, config, database, layout, login, dashboard awal) | ⬜ |
+| 2     | Fondasi web app (struktur, config, database, layout, login, dashboard awal) | ✅ |
 | 3     | Modul Superadmin (CRUD group & admin, lihat anggota, rekap group) | ⬜ |
 | 4     | Modul Admin Group (setting group, terminal, anggota, perubahan kartu) | ⬜ |
 | 5     | Mesin presensi + rekap + cetak PDF (domPDF manual) | ⬜ |
@@ -39,14 +39,52 @@ Catatan:
 
 ---
 
-### ⬜ Batch 2 — Fondasi Web App
-Rencana:
-- [ ] Struktur folder aplikasi (config, includes, assets, uploads, api, dll)
-- [ ] `database/hadirqu.sql` — skema + data seed
-- [ ] `config/config.php` + `config/database.php` (PDO)
-- [ ] `includes/auth.php`, `functions.php`, `activity_log.php`
-- [ ] Layout Azia-like: `header.php`, `footer.php`, `assets/css/app.css`, `assets/js/app.js`
-- [ ] Halaman `login.php`, `logout.php`, `index.php`, `dashboard.php` awal
+### ✅ Batch 2 — Fondasi Web App
+**Tanggal:** 2026-12-07
+
+Dikerjakan:
+- [x] Struktur folder aplikasi (config, includes, assets, uploads, api, superadmin,
+      admin, database, lib, firmware)
+- [x] `database/hadirqu.sql` — skema MySQL + seed (superadmin, group demo
+      "PT Maju Jaya", admin.demo, 6 anggota, 1 terminal, 68 baris contoh
+      kehadiran 01–07 Des 2026, pengaturan WhatsApp, contoh log)
+- [x] `database/hadirqu.sqlite.sql` — varian SQLite untuk **mode demo portabel**
+- [x] `config/config.php` (BASE_URL auto-detect, timezone WIB, pengaturan DB)
+- [x] `config/database.php` — PDO MySQL + fallback SQLite (env `HADIRQU_DB_DRIVER`)
+- [x] `includes/auth.php` — session, login/logout, guard role (superadmin/admin)
+- [x] `includes/functions.php` — helper (escape, flash, CSRF, format tanggal
+      Indonesia, badge, query helper, icon SVG, upload, JSON response)
+- [x] `includes/activity_log.php` — penulis log aktivitas immutable (append-only)
+- [x] Layout Azia-like: `header.php` (navbar + dropdown profil), `footer.php`,
+      `assets/css/app.css` (design system: gradasi ungu-violet, kartu, hero,
+      statistik, tabel, form, badge, login split), `assets/js/app.js`
+- [x] Vendor lokal: Chart.js 4.4.9 + font Inter (tanpa CDN)
+- [x] Halaman `login.php` (split layout + toggle password + CSRF),
+      `logout.php`, `index.php`, `dashboard.php` (statistik, tren 7 hari,
+      chart divisi/group, presensi terbaru, log terakhir — per role)
+- [x] Stub halaman modul (Group/Admin/Anggota/Terminal/Kartu/Rekap/WhatsApp/
+      Pengaturan/Log) agar navigasi utuh — akan diganti isi penuh di Batch 3–6
+- [x] `api/index.php` — skeleton router REST API v1 (ping aktif, endpoint
+      lain menyusul Batch 5–6)
+- [x] Keamanan dasar: `.htaccess` (config & uploads), `.gitignore`,
+      prepared statement, escape output, CSRF, password_hash bcrypt
+
+Pengujian (lulus):
+- [x] Lint PHP semua file valid
+- [x] Login superadmin & admin.demo → dashboard sesuai role
+- [x] Guard: tanpa login → redirect login; admin akses halaman superadmin → ditolak
+- [x] Logout → sesi habis, dashboard terkunci
+- [x] API `/api/v1/ping` OK; `/api/v1/terminal/presensi` → 501 (menunggu Batch 5)
+- [x] Asset (CSS/JS/Chart/font) terlayani 200
+
+Catatan:
+- Bug ditemukan & diperbaiki saat pengujian: `log_activity()` belum ter-include
+  otomatis dari `auth.php` (fatal error setelah sesi login dibuat) — sudah
+  diperbaiki dengan require `activity_log.php` di `auth.php`.
+- Mode demo SQLite memudahkan preview tanpa MySQL; produksi tetap MySQL
+  (lihat README §4.5).
+
+---
 
 ### ⬜ Batch 3 — Modul Superadmin
 Rencana:
@@ -96,3 +134,4 @@ Rencana:
 | Tanggal       | Batch | Perubahan                                   |
 |---------------|-------|---------------------------------------------|
 | 2026-12-07    | 1     | Rancangan awal proyek dibuat                |
+| 2026-12-07    | 2     | Fondasi web app: struktur, DB, layout Azia, login, dashboard |

@@ -1,0 +1,5 @@
+# Folder unggahan: izinkan gambar, larang eksekusi script
+<FilesMatch "\.(php|phtml|php3|php4|php5|pl|py|cgi|sh)$">
+    Require all denied
+</FilesMatch>
+Options -Indexes

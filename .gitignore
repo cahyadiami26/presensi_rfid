@@ -1,0 +1,16 @@
+# Runtime / database demo
+database/hadirqu.sqlite
+
+# Isi folder unggahan (kecuali .gitkeep)
+uploads/logo/*
+uploads/member/*
+!uploads/logo/.gitkeep
+!uploads/member/.gitkeep
+
+# Sistem / editor
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+node_modules/
