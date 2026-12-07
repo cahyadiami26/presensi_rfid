@@ -19,11 +19,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = $_POST['password'] ?? '';
         if ($username === '' || $password === '') {
             $error = 'Username dan password wajib diisi.';
-        } elseif (attempt_login($username, $password)) {
-            flash('success', 'Selamat datang kembali di HadirQu!');
-            redirect('dashboard.php');
         } else {
-            $error = 'Username atau password salah, atau akun Anda dinonaktifkan.';
+            try {
+                $ok = attempt_login($username, $password);
+            } catch (Throwable $ex) {
+                // DB belum siap / tabel tidak ditemukan — jangan tampilkan fatal error
+                $ok = false;
+                $error = 'Database belum siap (tabel pengguna tidak ditemukan). '
+                    . 'Untuk MySQL: impor database/hadirqu.sql via phpMyAdmin. '
+                    . 'Untuk mode demo SQLite: hapus file database/hadirqu.sqlite lalu muat ulang halaman ini. '
+                    . 'Jika akun demo tidak bisa masuk, jalankan: php tools/reset_password.php';
+            }
+            if (empty($error) && $ok) {
+                flash('success', 'Selamat datang kembali di HadirQu!');
+                redirect('dashboard.php');
+            } elseif (empty($error)) {
+                $error = 'Username atau password salah, atau akun Anda dinonaktifkan.';
+            }
         }
     }
 }

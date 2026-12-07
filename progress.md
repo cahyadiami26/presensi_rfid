@@ -217,6 +217,19 @@ Catatan teknis pengujian:
   jalur CSRF).
 - `log_activity()` wajib ter-include di router API (sama seperti temuan Batch 2).
 
+### 🔧 Perbaikan laporan pengguna (setelah Batch 7)
+
+- **Laporan user: "superadmin & admin.demo tidak bisa login di localhost"** →
+  diperbaiki tuntas:
+  (1) `config/database.php` — auto-setup SQLite di-*hardening*: normalisasi
+  path (segmen `..`), `catch Throwable` (bukan hanya PDOException),
+  **self-heal** — DB baru/rusak (0 byte) otomatis diimpor ulang + verifikasi
+  hasil impor; (2) `login.php` menangkap galat DB dengan pesan ramah
+  (bukan fatal error); (3) **`tools/reset_password.php`** — reset password
+  akun via CLI untuk MySQL & SQLite; (4) README §12.1 panduan pemecahan.
+  Teruji: instalasi baru dari nol, DB rusak → self-heal, reset password
+  round-trip (login dengan password baru).
+
 ### ✅ Batch 6 — REST API + WhatsApp Fonnte — **SELESAI**
 
 - [x] **API auth**: `POST /auth/login` (publik, rate-limit 20/menit/IP) →

@@ -447,13 +447,40 @@ HADIRQU_WA_ENDPOINT=http://localhost:8080/dev-mock-wa.php ...
 | Gejala | Solusi |
 |--------|--------|
 | Halaman blank / error koneksi DB | Cek `config/database.php`, pastikan MySQL berjalan & database `hadirqu` ada. |
-| Login gagal padahal benar | Pastikan import `hadirqu.sql` berhasil; cek caps lock username. |
+| Login gagal padahal benar | **Lihat §12.1 di bawah** — jalankan `tools/reset_password.php` atau impor ulang SQL. |
 | Terminal tidak bisa tap | Pastikan HWID terdaftar & aktif di menu Terminal; cek URL server di portal konfigurasi terminal. |
 | LCD: "SERVER ERROR" | Cek koneksi jaringan terminal → server; lihat log server (Apache/PHP). |
 | LCD: "KARTU TIDAK DITEMUKAN" | Daftarkan UID kartu ke anggota (rfid1/rfid2) pada group terminal tersebut. |
 | PDF tidak bisa dicetak | Pastikan `lib/dompdf/` terisi lengkap sesuai §5. |
 | Notifikasi WA tidak terkirim | Cek token Fonnte, saldo/kuota, format nomor anggota (contoh: `0812xxxxxxx`). |
 | Terminal kembali ke mode AP | WiFi tidak tersambung → periksa SSID/password di portal konfigurasi. |
+
+### 12.1 Akun demo tidak bisa login (superadmin / admin.demo)
+
+Penyebab paling umum: database terisi **file SQL versi lama** (hash password
+lama yang tidak cocok). Perbaiki dengan salah satu cara berikut:
+
+**Cara 1 — Tool reset password (disarankan, untuk MySQL & SQLite):**
+
+```bash
+# Linux/macOS
+php tools/reset_password.php --list                  # lihat daftar akun
+php tools/reset_password.php superadmin super123     # ganti password
+php tools/reset_password.php admin.demo  admin123
+
+# Windows/XAMPP
+C:\xampp\php\php.exe tools\reset_password.php --list
+C:\xampp\php\php.exe tools\reset_password.php superadmin super123
+```
+
+**Cara 2 — Impor ulang data awal:**
+
+- MySQL: hapus lalu impor ulang `database/hadirqu.sql` terbaru via phpMyAdmin.
+- Mode demo SQLite: hapus file `database/hadirqu.sqlite` lalu muat ulang
+  halaman login — database dibangun ulang **otomatis** (self-heal).
+
+Akun bawaan: `superadmin`/`super123` dan `admin.demo`/`admin123`
+(lihat §4.3).
 
 ---
 

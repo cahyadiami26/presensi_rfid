@@ -23,24 +23,58 @@ function db(): PDO
     $driver = DB_DRIVER;
 
     if ($driver === 'sqlite') {
-        $isNew = !file_exists(DB_SQLITE_PATH);
+        // Normalisasi path (beberapa runtime bermasalah dengan segmen "..")
+        $dbPath = DB_SQLITE_PATH;
+        $dbDir  = dirname($dbPath);
+        if (is_dir($dbDir)) {
+            $dbPath = rtrim(str_replace('\\', '/', realpath($dbDir) ?: $dbDir), '/')
+                . '/' . basename($dbPath);
+        }
+
+        $isNew = !is_file($dbPath);
         try {
-            $pdo = new PDO('sqlite:' . DB_SQLITE_PATH);
+            $pdo = new PDO('sqlite:' . $dbPath);
         } catch (PDOException $e) {
             hadirqu_db_error('Tidak dapat membuat database SQLite demo.');
         }
         $pdo->exec('PRAGMA foreign_keys = ON');
         $pdo->exec('PRAGMA journal_mode = MEMORY');
-        if ($isNew) {
-            // Inisialisasi skema + data demo sekali jalan.
+
+        // Self-heal: impor data awal bila DB baru ATAU rusak/kosong
+        // (mis. file 0 byte akibat instalasi yang terputus di tengah jalan).
+        $perluImpor = $isNew;
+        if (!$perluImpor) {
+            try {
+                $adaTabel = (int) $pdo->query(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'users'"
+                )->fetchColumn();
+                $jmlUser = $adaTabel > 0 ? (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() : 0;
+                $perluImpor = ($adaTabel === 0 || $jmlUser === 0);
+            } catch (Throwable $e) {
+                $perluImpor = true;
+            }
+        }
+
+        if ($perluImpor) {
             $schemaFile = __DIR__ . '/../database/hadirqu.sqlite.sql';
-            if (!file_exists($schemaFile)) {
-                hadirqu_db_error('File skema SQLite tidak ditemukan: database/hadirqu.sqlite.sql');
+            $sql = is_file($schemaFile) ? file_get_contents($schemaFile) : false;
+            if ($sql === false || trim((string) $sql) === '') {
+                hadirqu_db_error(
+                    'File skema SQLite tidak ditemukan atau kosong: database/hadirqu.sqlite.sql. '
+                    . 'Pastikan folder database/ lengkap.'
+                );
             }
             try {
-                $pdo->exec(file_get_contents($schemaFile));
-            } catch (PDOException $e) {
-                hadirqu_db_error('Gagal menginisialisasi database SQLite demo.');
+                $pdo->exec($sql);
+                $jmlUser = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+                if ($jmlUser === 0) {
+                    hadirqu_db_error(
+                        'Impor data awal SQLite tidak menghasilkan akun demo. '
+                        . 'Periksa isi database/hadirqu.sqlite.sql.'
+                    );
+                }
+            } catch (Throwable $e) {
+                hadirqu_db_error('Gagal menginisialisasi database SQLite demo: ' . $e->getMessage());
             }
         }
     } else {
