@@ -217,12 +217,55 @@ Catatan teknis pengujian:
   jalur CSRF).
 - `log_activity()` wajib ter-include di router API (sama seperti temuan Batch 2).
 
-### ⬜ Batch 6 — REST API + WhatsApp Fonnte
-Rencana:
-- [ ] API auth (login/logout/profil + Bearer token)
-- [ ] API CRUD: groups, admins, members, terminals, card-changes
-- [ ] API attendance & rekap, API logs
-- [ ] Integrasi kirim notifikasi WhatsApp via Fonnte + log pengiriman
+### ✅ Batch 6 — REST API + WhatsApp Fonnte — **SELESAI**
+
+- [x] **API auth**: `POST /auth/login` (publik, rate-limit 20/menit/IP) →
+      `api_token` (1 token aktif per user, diganti saat login ulang),
+      `POST /auth/logout` (cabut token), `GET /auth/profile`.
+- [x] **API CRUD lengkap** (Bearer token, JSON `{code,message,data}`):
+      `groups` (superadmin; admin: baca group sendiri + PUT identitas saja),
+      `admins` (superadmin), `members` & `terminals` (admin scope group sendiri,
+      superadmin lintas group + `group_id` eksplisit), `card-changes`
+      (append-only: GET + POST saja), `attendance`, `attendance/rekap`
+      (memakai `resolve_periode()` yang sama dengan web), `logs`, `settings/wa`.
+- [x] **Guard & validasi**: 401 token, 403 role/lintas group, 404, 405, 409
+      `IMMUTABLE_DATA` (group ber-attendance / anggota ber-attendance),
+      422 validasi (RFID konflik/format, HWID 4-hex unik, username unik,
+      group wajib ada, dll), 429 rate limit. Partial-update members aman.
+- [x] **Notifikasi WhatsApp Fonnte** (`includes/wa.php`): pengaturan per group
+      (`wa_enabled`, `fonnte_token`, 3 template) di tabel `settings`; kirim
+      `POST https://api.fonnte.com/send` (Authorization token, countryCode 62)
+      **setelah** presensi tercatat — kegagalan WA tidak membatalkan presensi;
+      setiap percobaan tercatat append-only di `wa_notifications`
+      (sent/failed + respons API). Variabel template `{nama} {tanggal} {jam}
+      {status} {group}`; auto-pilih template masuk/terlambat/pulang.
+- [x] **Halaman Admin → Notifikasi WhatsApp** (`admin/settings_wa.php`):
+      toggle aktif, token (tersimpan tampil ter-mask), 3 template,
+      tombol **Kirim Pesan Tes**, tabel 10 log pengiriman terakhir.
+- [x] Hook WA di mesin presensi (`api/v1/terminal.php`) + endpoint
+      `GET/PUT /api/v1/settings/wa` (token tidak pernah dibalas ke klien).
+
+**Pengujian (lulus semua — 57+ skenario):**
+- Auth: login 3 akun, password salah 401, tanpa/palsu token 401, logout
+  mencabut token (token lama langsung 401).
+- Groups: CRUD + admin dibatasi identitas group sendiri (jam_masuk tak bisa
+  diubah admin) + hapus group ber-attendance → 409 `IMMUTABLE_DATA`.
+- Admins: CRUD + username duplikat 422 + group tak ada 422 + tak bisa hapus diri.
+- Members: CRUD + partial update + auto-log `card_changes` (pendaftaran &
+  perubahan) + konflik/format RFID 422 + hapus ber-attendance 409 + scope 403.
+- Terminals: CRUD + HWID unik/format + auto-kapital.
+- Attendance/rekap + card-changes + logs: scope group benar, filter periode OK.
+- **WA end-to-end via mock Fonnte** (`dev-mock-wa.php`, server terpisah):
+  tap → `wa_notifications` 'sent' (template terlambat, pesan ter-render);
+  nomor kosong → 'failed' + presensi tetap OK; WA nonaktif → tanpa log;
+  kirim tes via web → 'sent'; token tersimpan tidak bocor (mask) di web & API.
+
+**Catatan teknis:**
+- `file_get_contents` dari proses server php-wasm ke **dirinya sendiri**
+  deadlock (single-threaded) — mock Fonnte harus di server/proses lain saat
+  pengujian; di Apache/nginx (multi-worker) self-call tidak masalah.
+- `api/.htaccess` meneruskan header `Authorization` (CGI/FastCGI sering
+  membuangnya).
 
 ### ⬜ Batch 7 — Firmware ESP32
 Rencana:
@@ -248,3 +291,4 @@ Rencana:
 | 2026-12-07    | 3     | Modul superadmin: CRUD group & admin, anggota, rekap, log |
 | 2026-12-07    | 4     | Modul admin group: setting, terminal, anggota, perubahan kartu |
 | 2026-12-07    | 5     | Mesin presensi + rekap + cetak PDF (domPDF manual) |
+| 2026-12-07    | 6     | REST API v1 Android + notifikasi WhatsApp Fonnte |

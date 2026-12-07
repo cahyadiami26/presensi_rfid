@@ -74,3 +74,10 @@ define('SESSION_NAME', 'HADIRQU_SID');
 /* Format tampilan */
 define('DATE_FORMAT', 'd/m/Y');
 define('DATETIME_FORMAT', 'd/m/Y H:i');
+
+/* ------------------------------------------------------------------ */
+/* Notifikasi WhatsApp (Fonnte)                                        */
+/* Endpoint pengiriman — override untuk pengujian lokal:               */
+/*   HADIRQU_WA_ENDPOINT=http://localhost:8080/dev-mock-wa.php         */
+/* ------------------------------------------------------------------ */
+define('WA_ENDPOINT', getenv('HADIRQU_WA_ENDPOINT') ?: 'https://api.fonnte.com/send');

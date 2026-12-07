@@ -372,10 +372,11 @@ Autentikasi: header `Authorization: Bearer <api_token>`.
 POST /api/v1/auth/login
 Content-Type: application/json
 
-{ "username": "admin.demo", "password": "admin.demo" }
+{ "username": "admin.demo", "password": "admin123" }
 ```
 
 Respons sukses berisi `api_token` untuk dipakai pada endpoint berikutnya.
+Rate limiting sederhana: 20 percobaan login / menit / IP, 240 request / menit / token.
 
 ### 9.2 Ringkasan endpoint
 
@@ -392,6 +393,7 @@ Respons sukses berisi `api_token` untuk dipakai pada endpoint berikutnya.
 | GET    | `/attendance/rekap`     | sa/admin | Rekap periode                         |
 | GET/POST | `/card-changes`       | sa/admin | Riwayat / catat perubahan kartu       |
 | GET    | `/logs`                 | sa/admin | Log aktivitas                         |
+| GET/PUT | `/settings/wa`         | sa/admin | Pengaturan notifikasi WhatsApp        |
 | POST   | `/terminal/presensi`    | terminal | Tap presensi (HWID + RFID)            |
 
 Format respons standar:
@@ -409,11 +411,21 @@ Spesifikasi detail setiap endpoint: lihat [`projects.md`](projects.md) §8.
 1. Daftar di [fonnte.com](https://fonnte.com) dan hubungkan WhatsApp Anda.
 2. Salin **Token** API dari dashboard Fonnte.
 3. Di HadirQu: menu **WhatsApp** (admin group) → aktifkan notifikasi →
-   tempel token → sesuaikan template → simpan.
+   tempel token → sesuaikan template → simpan. Bisa juga lewat API
+   `GET/PUT /api/v1/settings/wa`.
 4. Setiap presensi masuk/pulang/terlambat akan mengirim pesan ke nomor
-   anggota (jika terisi) dan tercatat di log pengiriman.
+   anggota (jika terisi) dan tercatat di log pengiriman (`wa_notifications`,
+   append-only — tampil juga di halaman Pengaturan WhatsApp).
 
 > Kegagalan pengiriman WhatsApp **tidak** membatalkan pencatatan presensi.
+
+**Pengujian lokal tanpa Fonnte sungguhan:** file `dev-mock-wa.php` meniru
+respons API Fonnte. Jalankan aplikasi dengan:
+
+```bash
+HADIRQU_WA_ENDPOINT=http://localhost:8080/dev-mock-wa.php ...
+# variasi: dev-mock-wa.php?fail=1 (kirim gagal) / ?down=1 (server error)
+```
 
 ---
 

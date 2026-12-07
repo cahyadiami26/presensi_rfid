@@ -546,15 +546,22 @@ Autentikasi: header `Authorization: Bearer <api_token>` (diperoleh saat login).
 | GET    | `/card-changes`           | sa/admin      | Riwayat perubahan kartu                 |
 | POST   | `/card-changes`           | admin         | Catat perubahan kartu                   |
 | GET    | `/logs`                   | sa/admin      | Log aktivitas                           |
+| GET/PUT| `/settings/wa`            | sa/admin      | Pengaturan notifikasi WhatsApp (Fonnte) |
 | POST   | `/terminal/presensi`      | terminal      | Tap presensi (HWID + RFID)              |
 
 Catatan:
 
+- **Seluruh endpoint di atas sudah aktif** (implementasi Batch 5–6).
 - Superadmin boleh mengoperasikan `members`/`terminals`/`attendance` lintas
   group (read + filter); aksi tulis pada data anggota/terminal dilakukan
   admin group (kecuali jika superadmin menentukan `group_id` secara eksplisit).
-- Semua endpoint mengembalikan JSON `{code, message, data}`.
-- Rate limiting sederhana + validasi input di setiap endpoint.
+- Perluasan: admin group boleh `PUT /groups/{id}` untuk **identitas group
+  sendiri** saja (nama, alamat, telp, email) — jadwal & toleransi tetap milik superadmin.
+- Semua endpoint mengembalikan JSON `{code, message, data}`; error: 401
+  `UNAUTHORIZED`, 403 `FORBIDDEN`, 404 `NOT_FOUND`, 405 `METHOD_NOT_ALLOWED`,
+  409 `IMMUTABLE_DATA`, 422 `VALIDATION_ERROR`, 429 `RATE_LIMITED`.
+- Rate limiting sederhana (per file): 20 login/menit/IP, 240 request/menit/token.
+- Token Fonnte tidak pernah dikembalikan API (hanya versi ter-mask).
 
 ---
 
@@ -568,6 +575,11 @@ Catatan:
   respons API) — bersifat append-only.
 - Pengiriman dilakukan **setelah** presensi tercatat; kegagalan kirim WA tidak
   membatalkan presensi.
+- Template memakai variabel `{nama} {tanggal} {jam} {status} {group}`;
+  pemilihan template: masuk+tepat → `wa_template_masuk`, masuk+terlambat →
+  `wa_template_terlambat`, pulang → `wa_template_pulang`.
+- Endpoint pengiriman bisa dioverride untuk pengujian lokal
+  (env `HADIRQU_WA_ENDPOINT`, mis. `dev-mock-wa.php` yang meniru respons Fonnte).
 
 ---
 

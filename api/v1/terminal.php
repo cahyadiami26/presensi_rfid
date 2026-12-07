@@ -184,7 +184,9 @@ function api_terminal_presensi(): void
         'jam'      => $now,
     ], $groupId);
 
-    // TODO Batch 6: kirim notifikasi WhatsApp (Fonnte) sesuai pengaturan group
+    // Notifikasi WhatsApp (Fonnte) — setelah presensi tercatat;
+    // kegagalan kirim WA TIDAK membatalkan presensi (try/catch di wa.php)
+    wa_notify_attendance($group, $member, $tapType, $status, $now);
 
     /* ---- 5. Balasan untuk LCD ---- */
     json_response(
