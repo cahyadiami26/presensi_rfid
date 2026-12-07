@@ -127,8 +127,11 @@ Untuk sekadar mencoba aplikasi tanpa MySQL, HadirQu menyediakan **mode demo
 SQLite**. Jalankan server PHP bawaan dengan environment variable:
 
 ```bash
-HADIRQU_DB_DRIVER=sqlite php -S 0.0.0.0:8080
+HADIRQU_DB_DRIVER=sqlite php -S 0.0.0.0:8080 dev-router.php
 ```
+
+> `dev-router.php` diperlukan agar URL API bersih (`/api/v1/...`) berfungsi pada
+> PHP built-in server; pada Apache/XAMPP cukup `api/.htaccess` (mod_rewrite).
 
 Database demo (`database/hadirqu.sqlite`) dibuat otomatis beserta data contoh.
 Untuk produksi, **selalu** gunakan MySQL (`HADIRQU_DB_DRIVER` tidak perlu
@@ -147,27 +150,31 @@ HadirQu memakai **domPDF** untuk cetak laporan PDF. Pemasangannya dilakukan
 ```
 lib/dompdf/
 ├── bootstrap.php          ← autoloader manual (sudah disediakan)
-├── dompdf/                ← source dompdf (folder `src/`, `lib/`, dll)
-├── php-font-lib/          ← phenx/php-font-lib (folder `src/`)
-├── php-svg-lib/           ← phenx/php-svg-lib (folder `src/`)
-└── php-css-parser/        ← sabberworm/php-css-parser (folder `lib/`)
+├── dompdf/                ← dompdf/dompdf v2.0.8 (folder `src/`, `lib/`, dll)
+├── php-font-lib/          ← phenx/php-font-lib v0.5.6 (folder `src/`)
+├── php-svg-lib/           ← phenx/php-svg-lib v0.5.4 (folder `src/`)
+└── html5/                 ← Masterminds/html5-php v2.9.0 (folder `src/`)
 ```
+
+> domPDF v2.x **tidak memerlukan** `sabberworm/php-css-parser` — parser CSS
+> sudah termasuk di dalam `dompdf/src/`. Ketergantungan dompdf 2.0.8:
+> PHP ≥ 7.1, ekstensi `dom`, `mbstring`, `masterminds/html5`,
+> `phenx/php-font-lib`, `phenx/php-svg-lib`.
 
 ### 5.2 Unduh sumber library
 
 Unduh (tanpa Composer) sumber library dari GitHub, lalu ekstrak ke
 `lib/dompdf/` sesuai struktur di atas:
 
-| Library                | Sumber                                          |
-|------------------------|-------------------------------------------------|
-| dompdf/dompdf          | https://github.com/dompdf/dompdf                |
-| phenx/php-font-lib     | https://github.com/dompdf/php-font-lib          |
-| phenx/php-svg-lib      | https://github.com/dompdf/php-svg-lib           |
-| sabberworm/php-css-parser | https://github.com/sabberworm/php-css-parser |
+| Library                   | Versi  | Sumber                                        |
+|---------------------------|--------|-----------------------------------------------|
+| dompdf/dompdf             | 2.0.8  | https://github.com/dompdf/dompdf              |
+| phenx/php-font-lib        | 0.5.6  | https://github.com/dompdf/php-font-lib        |
+| phenx/php-svg-lib         | 0.5.4  | https://github.com/dompdf/php-svg-lib         |
+| Masterminds/html5-php     | 2.9.0  | https://github.com/Masterminds/html5-php      |
 
 > Tips: gunakan menu **Code → Download ZIP** pada masing-masing repository,
-> atau unduh arsip rilisnya. Letakkan isi folder `src/` masing-masing library
-> ke path yang tertera pada struktur di atas.
+> atau unduh arsip rilisnya. Folder `tests/` & `docs/` boleh dihapus.
 
 Contoh perintah (Linux/macOS, memakai arsip GitHub):
 
@@ -175,32 +182,50 @@ Contoh perintah (Linux/macOS, memakai arsip GitHub):
 cd lib/dompdf
 curl -L https://github.com/dompdf/dompdf/archive/refs/tags/v2.0.8.zip -o dompdf.zip
 curl -L https://github.com/dompdf/php-font-lib/archive/refs/tags/0.5.6.zip -o font.zip
-curl -L https://github.com/dompdf/php-svg-lib/archive/refs/tags/0.3.4.zip  -o svg.zip
-curl -L https://github.com/sabberworm/php-css-parser/archive/refs/tags/8.7.0.zip -o css.zip
+curl -L https://github.com/dompdf/php-svg-lib/archive/refs/tags/v0.5.4.zip  -o svg.zip
+curl -L https://github.com/Masterminds/html5-php/archive/refs/tags/2.9.0.zip -o html5.zip
 unzip -q dompdf.zip && mv dompdf-2.0.8 dompdf
 unzip -q font.zip    && mv php-font-lib-0.5.6 php-font-lib
-unzip -q svg.zip     && mv php-svg-lib-0.3.4 php-svg-lib
-unzip -q css.zip     && mv php-css-parser-8.7.0 php-css-parser
+unzip -q svg.zip     && mv php-svg-lib-0.5.4 php-svg-lib
+unzip -q html5.zip   && mv html5-php-2.9.0 html5
 ```
 
-> Versi pada contoh dapat disesuaikan; pastikan kompatibel dengan versi PHP Anda.
+> Versi pada contoh adalah versi yang dipakai dan teruji pada proyek ini.
+> Jangan memakai php-svg-lib 0.3.x — dompdf 2.x mensyaratkan `>=0.5.2 <1.0`.
 
 ### 5.3 Cara pakai di kode
+
+Modul laporan HadirQu (`includes/laporan.php`) sudah mengurus semuanya —
+cukup panggil:
+
+```php
+require_once __DIR__ . '/../includes/laporan.php';
+
+// HTML laporan -> PDF -> stream ke browser
+$opts = ['group' => $group, 'tipe' => 'rekap', 'rows' => $rows,
+         'periode' => $periode, 'dibuat_oleh' => $namaAdmin];
+laporan_stream_pdf(laporan_kehadiran_html($opts), 'rekap-kehadiran.pdf', 'landscape');
+```
+
+Atau memakai dompdf langsung:
 
 ```php
 require_once __DIR__ . '/../lib/dompdf/bootstrap.php';
 
-use Dompdf\Dompdf;
+if (($err = dompdf_ready()) !== null) {
+    // domPDF belum terpasang — tampilkan $err (instruksi instal)
+}
 
-$dompdf = new Dompdf();
+$dompdf = new \Dompdf\Dompdf(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans']);
 $dompdf->loadHtml($html);
 $dompdf->setPaper('A4', 'landscape');
 $dompdf->render();
-$dompdf->stream('laporan-kehadiran.pdf', ['Attachment' => false]);
+echo $dompdf->output();
 ```
 
 File `bootstrap.php` menyediakan autoloader PSR-4 manual untuk `Dompdf\`,
-`FontLib\`, `Svg\`, dan `Sabberworm\CSS\` — tanpa memerlukan `vendor/` Composer.
+`FontLib\`, `Svg\`, dan `Masterminds\` — tanpa memerlukan `vendor/` Composer,
+plus fungsi cek `dompdf_ready()`.
 
 ---
 

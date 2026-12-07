@@ -415,11 +415,15 @@ Dilakukan **sepenuhnya di sisi server** berdasarkan **waktu server**:
 | Kondisi hari ini                            | tap_type | status                                    |
 |---------------------------------------------|----------|-------------------------------------------|
 | Belum ada presensi                          | `masuk`  | `hadir` jika ≤ jam_masuk + toleransi, selain itu `terlambat` |
-| Sudah ada `masuk`, belum `pulang`           | `pulang` | `pulang_cepat` jika < jam_pulang, selain itu `hadir` (lebih dari jam_pulang → `lembur`) |
-| Sudah `masuk` + `pulang`                    | ditolak  | Balasan: "Anda sudah presensi lengkap hari ini" |
+| Sudah ada `masuk`, belum `pulang`           | `pulang` | `pulang_cepat` jika < jam_pulang; `hadir` jika ≤ jam_pulang + toleransi; `lembur` jika melebihi jam_pulang + toleransi |
+| Sudah `masuk` + `pulang`                    | ditolak  | Balasan: `SUDAH_LENGKAP` — "Anda sudah presensi lengkap hari ini" |
+| Tap ganda selisih < 60 detik                | ditolak  | **Guard anti-double-tap** (RC522 sering membaca 2×) → balasan `SUDAH_MASUK`/`SUDAH_PULANG` tanpa insert |
 
 - Satu anggota maksimal **1× masuk** dan **1× pulang** per hari
   (dijamin unique key `(member_id, tap_date, tap_type)`).
+- **Guard anti-double-tap 60 detik**: kartu yang terbaca ulang dalam < 60 detik
+  dari tap terakhir (apa pun jenisnya) dijawab info konfirmasi tanpa insert,
+  mencegah double-read RC522 maupun tap ganda yang tidak disengaja.
 - Tap ulang saat sudah tercatat → server tetap membalas info data yang sudah
   ada (agar LCD menampilkan konfirmasi), tanpa insert baru.
 - Semua keputusan waktu memakai **zona waktu server** (`Asia/Jakarta` default).
@@ -467,9 +471,11 @@ Content-Type: application/json
   "data": {
     "nama": "Budi Santoso",
     "jabatan": "Operator",
+    "divisi": "Produksi",
     "jenis": "masuk",
     "status": "hadir",
-    "tanggal": "2026-12-07",
+    "status_label": "HADIR",
+    "tanggal": "07/12/2026",
     "jam": "07:52:11",
     "group": "PT Maju Jaya"
   }

@@ -74,7 +74,7 @@ Pengujian (lulus):
 - [x] Login superadmin & admin.demo → dashboard sesuai role
 - [x] Guard: tanpa login → redirect login; admin akses halaman superadmin → ditolak
 - [x] Logout → sesi habis, dashboard terkunci
-- [x] API `/api/v1/ping` OK; `/api/v1/terminal/presensi` → 501 (menunggu Batch 5)
+- [x] API `/api/v1/ping` OK; `/api/v1/terminal/presensi` **aktif** (Batch 5)
 - [x] Asset (CSS/JS/Chart/font) terlayani 200
 
 Catatan:
@@ -169,11 +169,53 @@ Catatan teknis pengujian:
 
 ---
 
-### ⬜ Batch 5 — Presensi, Rekap & Cetak PDF
-Rencana:
-- [ ] Endpoint tap terminal + aturan status (hadir/terlambat/pulang_cepat/lembur)
-- [ ] Rekap kehadiran: harian / mingguan / bulanan / custom
-- [ ] Cetak PDF per anggota & keseluruhan (domPDF instal manual tanpa composer)
+### ✅ Batch 5 — Presensi, Rekap & Cetak PDF — **SELESAI**
+
+- [x] **domPDF v2.0.8 terpasang manual tanpa Composer** di `lib/dompdf/`
+      (dompdf 2.0.8 + php-font-lib 0.5.6 + php-svg-lib 0.5.4 + html5-php 2.9.0 +
+      `bootstrap.php` autoloader PSR-4 manual + cek `dompdf_ready()`).
+      Catatan: dompdf 2.x **tidak butuh** php-css-parser; php-svg-lib wajib 0.5.x.
+- [x] **Mesin presensi** `api/v1/terminal.php` + routing di `api/index.php`
+      (`POST /api/v1/terminal/presensi` {hwid, rfid}).
+      Aturan: status `hadir`/`terlambat` (masuk vs jam_masuk+toleransi);
+      `pulang_cepat`/`hadir`/`lembur` (pulang vs jam_pulang±toleransi) — semua
+      dari **waktu server**. **Guard anti-double-tap 60 detik** (anti double-read
+      RC522). Kode: `OK`, `SUDAH_MASUK`, `SUDAH_PULANG`, `SUDAH_LENGKAP`,
+      `TERMINAL_TIDAK_TERDAFTAR`, `KARTU_TIDAK_DITEMUKAN`, `ANGGOTA_NONAKTIF`,
+      `SERVER_ERROR`. Snapshot `rfid`+`member_name`+`hwid` per baris; update
+      `last_seen` terminal; `log_activity('tap')` per group; hook WA Batch 6.
+- [x] **URL rewriting API**: `api/.htaccess` (Apache/XAMPP) + `dev-router.php`
+      (PHP built-in server, mode demo) — URL bersih `/api/v1/...` di kedua server.
+- [x] **Modul laporan** `includes/laporan.php`: `resolve_periode()` (sudah di
+      functions.php) untuk harian/mingguan/bulanan/custom; HTML laporan kop
+      group (logo base64) + tabel + tanda tangan; renderer PDF A4
+      landscape/portrait.
+- [x] **Rekap admin** `admin/rekap.php`: filter periode, ringkasan 6 kartu,
+      tabel per anggota + total, tombol cetak rekap & detail.
+- [x] **Cetak PDF** `admin/cetak.php` & `superadmin/cetak.php`:
+      `tipe=rekap` (semua anggota, landscape) / `tipe=detail` (per anggota,
+      portrait) dengan periode bebas; log `print` tercatat.
+- [x] Tombol cetak PDF (rekap + per baris anggota) di `superadmin/rekap.php`.
+
+**Pengujian (lulus semua):**
+- Tap masuk → `OK`/`terlambat` (11:40 WIB > 08:15); tap ganda <60 dtk →
+  `SUDAH_MASUK` tanpa insert; HWID `FFFF` → `TERMINAL_TIDAK_TERDAFTAR`;
+  kartu asing → `KARTU_TIDAK_DITEMUKAN`; anggota nonaktif → `ANGGOTA_NONAKTIF`;
+  tap pulang → `OK`/`pulang_cepat` (< 17:00); tap ke-3 → `SUDAH_LENGKAP`.
+- Snapshot immutable: baris attendance menyimpan rfid + nama + hwid asli tap.
+- `admin/rekap.php` menampilkan data + tombol cetak; PDF rekap (27,5 KB) &
+  detail (24,9 KB) valid `%PDF...%%EOF`, `application/pdf`, dari akun admin
+  & superadmin; `superadmin/cetak.php` tanpa `group_id` → redirect.
+
+**Catatan teknis:**
+- Deprecation PHP 8.5 di lib dompdf dapat mencemari stream PDF → dibungkus
+  `error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE & ~E_WARNING)` + `ob_end_clean()`.
+- Bug data seed terungkap & diperbaiki: hash password seed dibuat dari string
+  yang salah (hash username) → hash bcrypt `super123`/`admin123`/`adminsmk123`
+  dibuat ulang untuk `database/*.sql` + DB runtime; uji login kini memverifikasi
+  **konten dashboard nyata**, bukan hanya kode 302 (mencegah false-positive
+  jalur CSRF).
+- `log_activity()` wajib ter-include di router API (sama seperti temuan Batch 2).
 
 ### ⬜ Batch 6 — REST API + WhatsApp Fonnte
 Rencana:
@@ -205,3 +247,4 @@ Rencana:
 | 2026-12-07    | 2     | Fondasi web app: struktur, DB, layout Azia, login, dashboard |
 | 2026-12-07    | 3     | Modul superadmin: CRUD group & admin, anggota, rekap, log |
 | 2026-12-07    | 4     | Modul admin group: setting, terminal, anggota, perubahan kartu |
+| 2026-12-07    | 5     | Mesin presensi + rekap + cetak PDF (domPDF manual) |

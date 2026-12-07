@@ -372,6 +372,50 @@ function is_valid_rfid(string $rfid): bool
 }
 
 /* ================================================================== */
+/* Periode Laporan                                                     */
+/* ================================================================== */
+
+/**
+ * Resolve parameter periode (harian/mingguan/bulanan/custom) menjadi
+ * rentang tanggal + label. Dipakai halaman rekap & cetak PDF.
+ *
+ * @return array{from:string, to:string, label:string, periode:string}
+ */
+function resolve_periode(array $input): array
+{
+    $periode  = $input['periode'] ?? 'bulanan';
+    $tanggal  = $input['tanggal'] ?? date('Y-m-d');
+    $bulan    = $input['bulan'] ?? date('Y-m');
+    $from     = $input['from'] ?? date('Y-m-01');
+    $to       = $input['to'] ?? date('Y-m-d');
+
+    if ($periode === 'harian') {
+        $fromDate = $toDate = $tanggal;
+        $label = 'Harian — ' . tanggal_indo($fromDate);
+    } elseif ($periode === 'mingguan') {
+        $ts    = strtotime($tanggal);
+        $start = strtotime('monday this week', $ts);
+        $fromDate = date('Y-m-d', $start);
+        $toDate   = date('Y-m-d', strtotime('+6 days', $start));
+        $label = 'Mingguan — ' . tanggal_indo($fromDate) . ' s/d ' . tanggal_indo($toDate);
+    } elseif ($periode === 'bulanan') {
+        $fromDate = $bulan . '-01';
+        $toDate   = date('Y-m-t', strtotime($fromDate));
+        $label = 'Bulanan — ' . BULAN_INDO[(int) date('n', strtotime($fromDate))] . ' ' . date('Y', strtotime($fromDate));
+    } else {
+        $periode = 'custom';
+        $fromDate = $from;
+        $toDate   = $to;
+        if (strtotime($fromDate) > strtotime($toDate)) {
+            [$fromDate, $toDate] = [$toDate, $fromDate];
+        }
+        $label = 'Custom — ' . tanggal_indo($fromDate) . ' s/d ' . tanggal_indo($toDate);
+    }
+
+    return ['from' => $fromDate, 'to' => $toDate, 'label' => $label, 'periode' => $periode];
+}
+
+/* ================================================================== */
 /* Database Helpers                                                    */
 /* ================================================================== */
 

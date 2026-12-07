@@ -97,6 +97,14 @@ require __DIR__ . '/../includes/header.php';
         <h1>Rekap Data Group</h1>
         <p>Ringkasan kehadiran per anggota untuk setiap group pada periode tertentu.</p>
     </div>
+    <?php if ($summary !== null): ?>
+    <div class="card-actions">
+        <a class="btn btn-primary" target="_blank"
+           href="<?= BASE_URL ?>superadmin/cetak.php?tipe=rekap&group_id=<?= $groupId ?>&periode=<?= e($periode) ?>&tanggal=<?= e($tanggal) ?>&bulan=<?= e($bulan) ?>&from=<?= e($from) ?>&to=<?= e($to) ?>">
+            <?= icon('printer', 16) ?> Cetak Rekap (PDF)
+        </a>
+    </div>
+    <?php endif; ?>
 </div>
 
 <div class="card">
@@ -197,6 +205,7 @@ require __DIR__ . '/../includes/header.php';
                         <th>Terlambat</th>
                         <th>Pulang</th>
                         <th>Pulang Cepat</th>
+                        <th class="text-right">Cetak</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -217,6 +226,12 @@ require __DIR__ . '/../includes/header.php';
                             <td style="color:var(--warning);font-weight:600"><?= (int) $r['jml_telat'] ?></td>
                             <td><span class="strong"><?= (int) $r['jml_pulang'] ?></span></td>
                             <td style="color:var(--danger);font-weight:600"><?= (int) $r['jml_pulang_cepat'] ?></td>
+                            <td class="text-right">
+                                <a class="btn btn-outline btn-icon btn-sm" target="_blank" title="Cetak detail anggota"
+                                   href="<?= BASE_URL ?>superadmin/cetak.php?tipe=detail&member_id=<?= (int) $r['id'] ?>&group_id=<?= $groupId ?>&periode=<?= e($periode) ?>&tanggal=<?= e($tanggal) ?>&bulan=<?= e($bulan) ?>&from=<?= e($from) ?>&to=<?= e($to) ?>">
+                                    <?= icon('printer', 15) ?>
+                                </a>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -229,14 +244,15 @@ require __DIR__ . '/../includes/header.php';
                             <td><?= number_format($totTelat) ?></td>
                             <td><?= number_format($totPulang) ?></td>
                             <td><?= number_format(array_sum(array_map(fn($r) => (int) $r['jml_pulang_cepat'], $rows))) ?></td>
+                            <td></td>
                         </tr>
                     </tfoot>
                     <?php endif; ?>
                 </table>
             </div>
             <p class="chart-legend-note">
-                Cetak PDF per anggota / keseluruhan tersedia pada <strong>Batch 5</strong>
-                (modul cetak dengan domPDF). Data kehadiran bersifat immutable —
+                Tombol cetak menghasilkan <strong>PDF</strong> (domPDF) — rekap keseluruhan
+                atau detail per anggota. Data kehadiran bersifat immutable —
                 rekap selalu mencerminkan kondisi historis aktual.
             </p>
         </div>

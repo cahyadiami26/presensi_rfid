@@ -20,8 +20,10 @@ if (!defined('HADIRQU')) {
  *                              attendance, card_change, settings, ...
  * @param string|null $entityId ID entitas terkait
  * @param array       $detail   Ringkasan tambahan (disimpan sebagai JSON)
+ * @param int|null    $groupId  Override group (untuk aksi tanpa user login,
+ *                              mis. tap terminal) — null = milik user login
  */
-function log_activity(string $action, string $entity, ?string $entityId = null, array $detail = []): void
+function log_activity(string $action, string $entity, ?string $entityId = null, array $detail = [], ?int $groupId = null): void
 {
     try {
         $u = function_exists('current_user') ? current_user() : null;
@@ -34,7 +36,7 @@ function log_activity(string $action, string $entity, ?string $entityId = null, 
         $stmt->execute([
             'user_id'    => $u['id'] ?? null,
             'username'   => $u['username'] ?? null,
-            'group_id'   => $u['group_id'] ?? null,
+            'group_id'   => $groupId !== null ? $groupId : ($u['group_id'] ?? null),
             'action'     => $action,
             'entity'     => $entity,
             'entity_id'  => $entityId,

@@ -1,0 +1,6 @@
+# HadirQu — URL rewriting untuk REST API v1 (Apache/XAMPP)
+# /api/v1/... -> api/index.php (route dihitung dari REQUEST_URI)
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]

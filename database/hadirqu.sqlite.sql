@@ -161,13 +161,13 @@ PRAGMA foreign_keys = ON;
 -- DATA AWAL (SEED)
 -- =====================================================================
 INSERT INTO users (id, group_id, username, password_hash, name, email, phone, role, api_token, is_active) VALUES
-  (1, NULL, 'superadmin', '$2y$12$Y/0Gcf/Rf.6BFDDkgraqY.BBwlAaMr6VSNWKri5b0jbwE1A7iYqY2', 'Superadmin', 'superadmin@hadirqu.id', '08110000001', 'superadmin', '0ee1eb15101494b98fb3fa08359c87d6a7ce371cd0bffd8c549552727e0cbf40', 1);
+  (1, NULL, 'superadmin', '$2y$12$mI4SZ9D8okxJHGYXER67O.dRds9kbu/MhzZU7Wl/bHvejowqC2jPq', 'Superadmin', 'superadmin@hadirqu.id', '08110000001', 'superadmin', '0ee1eb15101494b98fb3fa08359c87d6a7ce371cd0bffd8c549552727e0cbf40', 1);
 
 INSERT INTO app_groups (id, name, address, phone, email, logo, jam_masuk, jam_pulang, toleransi_terlambat, is_active, created_at, updated_at) VALUES
   (1, 'PT Maju Jaya', 'Jl. Industri Raya No. 1, Bandar Lampung', '0721-555-1234', 'info@ptmajujaya.co.id', NULL, '08:00:00', '17:00:00', 15, 1, '2026-11-20 08:00:00', '2026-11-20 08:00:00');
 
 INSERT INTO users (id, group_id, username, password_hash, name, email, phone, role, api_token, is_active) VALUES
-  (2, 1, 'admin.demo', '$2y$12$c0nv8DsDXApOetKE7eByz.xF1JIU1LQTrRaxG3kFqkatJ.2pozSVG', 'Admin Demo', 'admin@ptmajujaya.co.id', '08110000002', 'admin', 'b90faedd6d0e37ca1a3558507c09fc600b83c97de0d5542fc0e49434e0b3a008', 1);
+  (2, 1, 'admin.demo', '$2y$12$E8C3resLVTrbERYf6SV6SuZwiGdBu06rqoBnDMhHEx6ay98d/O7AC', 'Admin Demo', 'admin@ptmajujaya.co.id', '08110000002', 'admin', 'b90faedd6d0e37ca1a3558507c09fc600b83c97de0d5542fc0e49434e0b3a008', 1);
 
 INSERT INTO members (id, group_id, employee_code, name, address, phone, email, position, division, rfid1, rfid2, photo, is_active, created_at, updated_at) VALUES
   (1, 1, 'EMP-001', 'Budi Santoso', 'Jl. P. Diponegoro No. 12, Bandar Lampung', '081277889901', 'budi@ptmajujaya.co.id', 'Operator', 'Produksi', '04A1B2C3D4', NULL, NULL, 1, '2026-11-20 08:00:00', '2026-11-20 08:00:00'),

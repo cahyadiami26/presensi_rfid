@@ -14,6 +14,7 @@
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/activity_log.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -39,13 +40,8 @@ if ($method === 'OPTIONS') {
 /* Endpoint khusus terminal presensi (tanpa token user — cek HWID)     */
 /* ------------------------------------------------------------------ */
 if ($route === 'terminal/presensi' && $method === 'POST') {
-    // Diimplementasikan pada Batch 5 — mesin presensi.
-    json_response(
-        'NOT_IMPLEMENTED',
-        'Endpoint presensi terminal akan aktif pada Batch 5.',
-        null,
-        501
-    );
+    require __DIR__ . '/v1/terminal.php';
+    api_terminal_presensi();
 }
 
 /* ------------------------------------------------------------------ */
