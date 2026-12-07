@@ -41,6 +41,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($old['group_id'] <= 0) {
             $errors[] = 'Group tujuan wajib dipilih.';
+        } else {
+            $groupExists = db_one('SELECT id FROM app_groups WHERE id = :g', ['g' => $old['group_id']]);
+            if (!$groupExists) {
+                $errors[] = 'Group tujuan tidak ditemukan. Silakan pilih group lain.';
+            }
         }
         if ($old['username'] === '') {
             $errors[] = 'Username wajib diisi.';

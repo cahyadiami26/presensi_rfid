@@ -329,6 +329,49 @@ function truncate(?string $text, int $length = 60): string
 }
 
 /* ================================================================== */
+/* RFID                                                                */
+/* ================================================================== */
+
+/**
+ * Normalisasi UID RFID: trim + huruf kapital.
+ */
+function normalize_rfid(string $rfid): string
+{
+    return strtoupper(trim($rfid));
+}
+
+/**
+ * Cari konflik pemakaian kartu RFID dalam satu group (termasuk milik
+ * anggota nonaktif). Mengembalikan ['id','name','slot'] bila kartu sudah
+ * terpakai anggota lain, atau null bila aman.
+ */
+function find_rfid_conflict(int $groupId, string $rfid, ?int $excludeMemberId = null): ?array
+{
+    $rfid = normalize_rfid($rfid);
+    if ($rfid === '') {
+        return null;
+    }
+    $sql = "SELECT id, name,
+                   CASE WHEN rfid1 = :ra THEN 'rfid1' ELSE 'rfid2' END AS slot
+              FROM members
+             WHERE group_id = :g AND (rfid1 = :rb OR rfid2 = :rc)";
+    $params = ['ra' => $rfid, 'rb' => $rfid, 'rc' => $rfid, 'g' => $groupId];
+    if ($excludeMemberId !== null) {
+        $sql .= ' AND id <> :ex';
+        $params['ex'] = $excludeMemberId;
+    }
+    return db_one($sql, $params);
+}
+
+/**
+ * Validasi format UID RFID (huruf heksadesimal 4–30 karakter).
+ */
+function is_valid_rfid(string $rfid): bool
+{
+    return (bool) preg_match('/^[0-9A-F]{4,30}$/', normalize_rfid($rfid));
+}
+
+/* ================================================================== */
 /* Database Helpers                                                    */
 /* ================================================================== */
 

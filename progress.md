@@ -12,7 +12,7 @@
 | 1     | Rancangan proyek (projects.md, progress.md, README.md) | ✅ |
 | 2     | Fondasi web app (struktur, config, database, layout, login, dashboard awal) | ✅ |
 | 3     | Modul Superadmin (CRUD group & admin, lihat anggota, rekap group) | ✅ |
-| 4     | Modul Admin Group (setting group, terminal, anggota, perubahan kartu) | ⬜ |
+| 4     | Modul Admin Group (setting group, terminal, anggota, perubahan kartu) | ✅ |
 | 5     | Mesin presensi + rekap + cetak PDF (domPDF manual) | ⬜ |
 | 6     | REST API v1 Android + notifikasi WhatsApp Fonnte   | ⬜ |
 | 7     | Firmware ESP32 (Arduino IDE)                       | ⬜ |
@@ -125,12 +125,49 @@ Pengujian (lulus):
 
 ---
 
-### ⬜ Batch 4 — Modul Admin Group
-Rencana:
-- [ ] Setting data group (nama, alamat, no. telp, logo)
-- [ ] CRUD terminal presensi (HWID, nama, lokasi)
-- [ ] CRUD anggota/karyawan (nama, alamat, telp, email, jabatan, divisi, rfid1, rfid2)
-- [ ] Perubahan data kartu + riwayat (card_changes)
+### ✅ Batch 4 — Modul Admin Group
+**Tanggal:** 2026-12-07
+
+Dikerjakan:
+- [x] `admin/settings_group.php` — pengaturan identitas group (nama, alamat,
+      telepon, email, logo unggah/hapus) + panel informasi jam kerja (kelolaan
+      superadmin)
+- [x] `admin/terminals.php` + `admin/terminal_form.php` — CRUD terminal:
+      HWID 4-digit hex (validasi format + unik global), nama, lokasi, IP,
+      versi firmware, status aktif — hapus aman (riwayat presensi tetap utuh)
+- [x] `admin/members.php` + `admin/member_form.php` — CRUD anggota: NIK/kode,
+      nama, alamat, telepon, email, jabatan, divisi, foto, **rfid1 & rfid2**,
+      status — validasi: RFID valid (heksadesimal), tidak ganda antar slot,
+      unik per group (termasuk anggota nonaktif), kode karyawan unik
+- [x] Perubahan kartu otomatis tercatat saat RFID diubah via form anggota
+- [x] `admin/card_changes.php` + `admin/card_change_form.php` — perubahan
+      kartu khusus (slot, kartu baru, alasan wajib) + riwayat permanen
+      (append-only) dengan filter pencarian/slot/tanggal — kartu lama → baru,
+      pelaku, waktu
+- [x] `admin/logs.php` — log aktivitas ter-scope group (immutable)
+- [x] Helper baru: normalize_rfid, is_valid_rfid, find_rfid_conflict
+- [x] Guard immutability: hapus anggota yang punya riwayat kehadiran ditolak
+- [x] **Perbaikan (ditemukan saat pengujian):** `admin_form.php` kini memvalidasi
+      eksistensi group tujuan (sebelumnya hanya `> 0`) — mencegah galat FK mentah
+
+Pengujian (lulus):
+- [x] Setting group: lihat + ubah nama/kontak tercatat di log
+- [x] Terminal: tambah, validasi HWID duplikat ditolak, hapus
+- [x] Anggota: tambah + kartu, validasi RFID conflict ditolak, ubah kartu
+      → riwayat card_changes terisi otomatis
+- [x] Form perubahan kartu khusus: old → new + alasan tersimpan permanen
+- [x] Guard hapus anggota berdata kehadiran → ditolak; tanpa kehadiran → berhasil
+- [x] Isolasi group: admin.demo tidak dapat menyentuh data group lain
+      (hapus id asing → "tidak ditemukan"); admin.smk hanya melihat group-nya
+- [x] Log admin ter-scope ke group masing-masing
+
+Catatan teknis pengujian:
+- Server demo php-wasm sesekali menolak koneksi (intermiten) — skrip uji
+  memakai retry; bukan masalah aplikasi. Beberapa "kegagalan" uji awal ternyata
+  artefak skrip uji (token CSRF multi-form ter-capture ganda & variabel shell
+  tidak persist antar call), bukan bug aplikasi.
+
+---
 
 ### ⬜ Batch 5 — Presensi, Rekap & Cetak PDF
 Rencana:
@@ -167,3 +204,4 @@ Rencana:
 | 2026-12-07    | 1     | Rancangan awal proyek dibuat                |
 | 2026-12-07    | 2     | Fondasi web app: struktur, DB, layout Azia, login, dashboard |
 | 2026-12-07    | 3     | Modul superadmin: CRUD group & admin, anggota, rekap, log |
+| 2026-12-07    | 4     | Modul admin group: setting, terminal, anggota, perubahan kartu |
