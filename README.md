@@ -366,6 +366,10 @@ const char* SERVER_URL = "http://192.168.1.10/presensi_rfid/api/v1/terminal/pres
 Base URL: `http://<server>/presensi_rfid/api/v1/`
 Autentikasi: header `Authorization: Bearer <api_token>`.
 
+> 📘 **Dokumentasi lengkap untuk developer Android** (contoh request/response
+> per endpoint, kode error, panduan Retrofit Kotlin, tips emulator &
+> cleartext): **[`docs/API.md`](docs/API.md)**.
+
 ### 9.1 Login
 
 ```http

@@ -257,6 +257,11 @@ Catatan teknis pengujian:
       tombol **Kirim Pesan Tes**, tabel 10 log pengiriman terakhir.
 - [x] Hook WA di mesin presensi (`api/v1/terminal.php`) + endpoint
       `GET/PUT /api/v1/settings/wa` (token tidak pernah dibalas ke klien).
+- [x] **Dokumentasi API untuk developer Android** — `docs/API.md`: format
+      envelope, autentikasi, tabel kode error/HTTP status, detail per endpoint
+      (parameter, skema objek, contoh request/response nyata), panduan
+      **Retrofit Kotlin** (interface lengkap + interceptor token + handler
+      401), tips emulator `10.0.2.2` & cleartext HTTP, checklist integrasi.
 
 **Pengujian (lulus semua — 57+ skenario):**
 - Auth: login 3 akun, password salah 401, tanpa/palsu token 401, logout

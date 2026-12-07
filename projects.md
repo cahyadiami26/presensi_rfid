@@ -520,6 +520,9 @@ Buzzer: 1 bip pendek = sukses, 3 bip = gagal. LED `ledPin` berkedip sukses,
 Base URL: `https://<domain>/api/v1/`
 Autentikasi: header `Authorization: Bearer <api_token>` (diperoleh saat login).
 
+> Dokumentasi API lengkap untuk developer (contoh request/response, kode
+> error, panduan Retrofit Android): [`docs/API.md`](docs/API.md).
+
 | Method | Endpoint                  | Role          | Fungsi                                  |
 |--------|---------------------------|---------------|-----------------------------------------|
 | POST   | `/auth/login`             | publik        | Login → `api_token` + profil            |
