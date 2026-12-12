@@ -1,0 +1,3 @@
+# Larang akses langsung ke folder database dari web
+# (file seed SQL & salinan database tidak boleh bisa diunduh)
+Require all denied

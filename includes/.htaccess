@@ -1,0 +1,2 @@
+# Larang akses langsung ke folder includes dari web
+Require all denied

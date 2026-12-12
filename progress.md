@@ -13,10 +13,10 @@
 | 2     | Fondasi web app (struktur, config, database, layout, login, dashboard awal) | ✅ |
 | 3     | Modul Superadmin (CRUD group & admin, lihat anggota, rekap group) | ✅ |
 | 4     | Modul Admin Group (setting group, terminal, anggota, perubahan kartu) | ✅ |
-| 5     | Mesin presensi + rekap + cetak PDF (domPDF manual) | ⬜ |
-| 6     | REST API v1 Android + notifikasi WhatsApp Fonnte   | ⬜ |
-| 7     | Firmware ESP32 (Arduino IDE)                       | ⬜ |
-| 8     | Finalisasi & pengujian menyeluruh                  | ⬜ |
+| 5     | Mesin presensi + rekap + cetak PDF (domPDF manual) | ✅ |
+| 6     | REST API v1 Android + notifikasi WhatsApp Fonnte   | ✅ |
+| 7     | Firmware ESP32 (Arduino IDE)                       | ✅ |
+| 8     | Finalisasi & pengujian menyeluruh                  | ✅ |
 
 ---
 
@@ -313,11 +313,43 @@ pengguna (Arduino IDE + board ESP32 — tidak dapat diuji di sandbox).
 Simulasi alur tap end-to-end sudah teruji di sisi server pada Batch 5–6
 (endpoint + kode balasan LCD `OK`/`SUDAH_*`/galat).
 
-### ⬜ Batch 8 — Finalisasi
-Rencana:
-- [ ] Pengujian menyeluruh (alur login, CRUD, tap presensi, rekap, cetak, API)
-- [ ] Penyempurnaan README & dokumentasi
-- [ ] Rapikan progress.md
+### ✅ Batch 8 — Finalisasi — **SELESAI**
+
+**Tanggal:** 2026-12-07
+
+Dikerjakan:
+- [x] **Smoke test lintas modul** `tools/smoke_test.sh` — **112 skenario, lulus
+      semua**: server & instalasi, login/sesi/logout, CRUD superadmin (group,
+      admin + reset password), CRUD admin group (anggota + perubahan kartu,
+      terminal, pengaturan group/WA), rekap + cetak PDF (rekap & detail,
+      admin & superadmin), tap terminal (masuk/pulang + semua kode balasan:
+      `OK`, `SUDAH_MASUK`, `SUDAH_PULANG`, `SUDAH_LENGKAP`,
+      `KARTU_TIDAK_DITEMUKAN`, `TERMINAL_TIDAK_TERDAFTAR`, `ANGGOTA_NONAKTIF`,
+      validasi 400/422), REST API v1 lengkap (auth, groups, admins, members,
+      terminals, attendance + rekap, card-changes, logs, settings WA;
+      guard 401/403/404/405/409/422), notifikasi WhatsApp (simpan pengaturan,
+      kirim pesan tes, log `wa_notifications`), keamanan ringan (SQLi, XSS
+      escaping, proteksi folder), rate limit login API (429). Dapat diulang
+      di XAMPP pengguna: `bash tools/smoke_test.sh` (README §4.6).
+- [x] **2 bug ditemukan lewat pengujian & diperbaiki**:
+      1. `api/index.php` — request dengan method salah pada endpoint publik
+         (`auth/login`, `terminal/presensi`) membalas `404` padahal spesifikasi
+         (`projects.md` §8, `docs/API.md`) mewajibkan `405 METHOD_NOT_ALLOWED`
+         + header `Allow`. → method guard ditambahkan.
+      2. `api/v1/terminal.php` — kode `SUDAH_PULANG` tidak pernah muncul
+         (cek `SUDAH_LENGKAP` selalu menang lebih dulu). Urutan cek
+         disesuaikan `projects.md` §6.1: guard anti double-tap 60 detik
+         (`SUDAH_MASUK`/`SUDAH_PULANG`) didahulukan, baru cek `SUDAH_LENGKAP`.
+- [x] **Hardening keamanan**: `.htaccess` proteksi untuk `database/`,
+      `includes/`, `tools/` (bergabung dengan `config/`, `uploads/` yang sudah
+      ada) — file seed SQL tidak bisa diunduh langsung dari web.
+- [x] **Penyempurnaan README**: §4.6 Verifikasi Instalasi (smoke test),
+      §11 Keamanan (proteksi folder + CSRF/XSS).
+- [x] Rapikan `progress.md` (tabel ringkasan batch 5–8) dan `projects.md` §13
+      (status semua batch).
+
+**Pengujian:** `bash tools/smoke_test.sh` → `112 lulus, 0 gagal` —
+`SMOKE TEST LULUS SEMUA` (mode demo SQLite + mock Fonnte WA).
 
 ---
 
@@ -332,3 +364,4 @@ Rencana:
 | 2026-12-07    | 5     | Mesin presensi + rekap + cetak PDF (domPDF manual) |
 | 2026-12-07    | 6     | REST API v1 Android + notifikasi WhatsApp Fonnte |
 | 2026-12-07    | 7     | Firmware ESP32 (AP portal, NTP, RFID, LCD, buzzer) |
+| 2026-12-07    | 8     | Finalisasi: smoke test 112 skenario, 2 bug API diperbaiki, hardening .htaccess, README |

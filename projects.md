@@ -664,13 +664,13 @@ Catatan:
 | Batch | Isi | Status |
 |-------|-----|--------|
 | **1** | Rancangan proyek: `projects.md`, `progress.md`, `README.md` | ✅ selesai |
-| **2** | Fondasi web app: struktur folder, `config/`, `database/hadirqu.sql` (skema + seed), `includes/` (auth, functions, layout Azia-like), halaman login & dashboard awal, assets (CSS/JS/vendor) | ⬜ |
-| **3** | Modul Superadmin: CRUD group, CRUD admin group, lihat anggota group, rekap group, log global | ⬜ |
-| **4** | Modul Admin Group: setting group (nama/alamat/telp/logo), CRUD terminal, CRUD anggota (rfid1 & rfid2), perubahan kartu + riwayat | ⬜ |
-| **5** | Mesin presensi + rekap + cetak: endpoint tap terminal, aturan status, rekap harian/mingguan/bulanan/custom, cetak PDF (**domPDF instal manual**) per anggota/keseluruhan | ⬜ |
-| **6** | REST API v1 untuk Android + integrasi notifikasi WhatsApp Fonnte + log pengiriman | ⬜ |
-| **7** | Firmware ESP32 Arduino IDE: mode AP + portal konfigurasi WiFi, NTP, baca RFID, kirim ke server, tampilan LCD, buzzer/LED | ⬜ |
-| **8** | Finalisasi: pengujian menyeluruh, penyempurnaan README (panduan instalasi, flashing, API), rapikan progress | ⬜ |
+| **2** | Fondasi web app: struktur folder, `config/`, `database/hadirqu.sql` (skema + seed), `includes/` (auth, functions, layout Azia-like), halaman login & dashboard awal, assets (CSS/JS/vendor) | ✅ selesai |
+| **3** | Modul Superadmin: CRUD group, CRUD admin group, lihat anggota group, rekap group, log global | ✅ selesai |
+| **4** | Modul Admin Group: setting group (nama/alamat/telp/logo), CRUD terminal, CRUD anggota (rfid1 & rfid2), perubahan kartu + riwayat | ✅ selesai |
+| **5** | Mesin presensi + rekap + cetak: endpoint tap terminal, aturan status, rekap harian/mingguan/bulanan/custom, cetak PDF (**domPDF instal manual**) per anggota/keseluruhan | ✅ selesai |
+| **6** | REST API v1 untuk Android + integrasi notifikasi WhatsApp Fonnte + log pengiriman | ✅ selesai |
+| **7** | Firmware ESP32 Arduino IDE: mode AP + portal konfigurasi WiFi, NTP, baca RFID, kirim ke server, tampilan LCD, buzzer/LED | ✅ selesai |
+| **8** | Finalisasi: pengujian menyeluruh, penyempurnaan README (panduan instalasi, flashing, API), rapikan progress | ✅ selesai |
 
 > Pengerjaan dilakukan **per batch**. Setelah satu batch selesai, pengerjaan
 > berhenti dan menunggu konfirmasi sebelum lanjut ke batch berikutnya.

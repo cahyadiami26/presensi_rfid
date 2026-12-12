@@ -117,13 +117,15 @@ if ($route === '' || $route === 'ping') {
 }
 
 // Tap presensi terminal (HWID + RFID — tanpa token user)
-if ($route === 'terminal/presensi' && $method === 'POST') {
+if ($route === 'terminal/presensi') {
+    api_require_method($method, ['POST']);
     require __DIR__ . '/v1/terminal.php';
     api_terminal_presensi();
 }
 
 // Login publik
-if ($route === 'auth/login' && $method === 'POST') {
+if ($route === 'auth/login') {
+    api_require_method($method, ['POST']);
     require __DIR__ . '/v1/auth.php';
     api_auth_login();
 }

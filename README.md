@@ -138,6 +138,29 @@ Untuk produksi, **selalu** gunakan MySQL (`HADIRQU_DB_DRIVER` tidak perlu
 di-set — default-nya `mysql`). Konfigurasi juga bisa diubah di
 `config/config.php` (`DB_DRIVER`).
 
+### 4.6 Verifikasi Instalasi (Smoke Test)
+
+Setelah instalasi selesai, jalankan **smoke test lintas modul** untuk
+memastikan seluruh alur berfungsi (login & sesi, CRUD superadmin/admin,
+rekap + cetak PDF, REST API, tap terminal, notifikasi WhatsApp, keamanan
+ringan, dan rate limit):
+
+```bash
+# dari root proyek — butuh bash + curl (Git Bash di Windows / Linux / macOS)
+bash tools/smoke_test.sh
+```
+
+- Contoh hasil: `Ringkasan: 112 lulus, 0 gagal` → `SMOKE TEST LULUS SEMUA`.
+- Konfigurasi lewat environment variable: `BASE_URL` (default
+  `http://127.0.0.1:8080`), `SA_USER`/`SA_PASS`, `AD_USER`/`AD_PASS`,
+  `WA_TEST=1` (aktifkan uji kirim WhatsApp).
+- Data uji dibuat dengan prefix "Smoke" dan **dibersihkan otomatis** di akhir.
+- Uji tap memakai data seed (terminal `A1B2`, kartu Budi) dan **mengasumsikan
+  anggota tersebut belum presensi hari ini** — idealnya jalankan sesaat
+  setelah instalasi. Terdapat jeda ±2 menit (aturan anti double-tap 60 detik).
+- Exit code `0` = semua lulus, `1` = ada kegagalan (detail per skenario
+  tercetak di layar; set `SMOKE_DEBUG=1` untuk cuplikan respons saat gagal).
+
 ---
 
 ## 5. Instalasi domPDF (Manual Tanpa Composer)
@@ -443,6 +466,12 @@ HADIRQU_WA_ENDPOINT=http://localhost:8080/dev-mock-wa.php ...
 - **Perubahan kartu tidak mengubah kehadiran**: tabel kehadiran menyimpan
   snapshot RFID + nama saat tap; riwayat perubahan kartu tersimpan terpisah.
 - Token API bersifat acak dan dapat di-regenerasi.
+- **Proteksi folder sensitif** (`.htaccess` — aktif di Apache/XAMPP):
+  `config/`, `database/`, `includes/`, dan `tools/` menolak semua akses web
+  langsung (file seed SQL tidak bisa diunduh), `uploads/` hanya menerima
+  gambar tanpa eksekusi script.
+- **CSRF token** pada semua form + escape output HTML (`htmlspecialchars`)
+  terhadap XSS.
 
 ---
 

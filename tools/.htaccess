@@ -1,0 +1,3 @@
+# Larang akses langsung ke folder tools dari web
+# (tool CLI hanya dijalankan lewat terminal, bukan browser)
+Require all denied

@@ -106,23 +106,25 @@ function api_terminal_presensi(): void
         $lastTap = $t; // urut menaik -> baris terakhir = tap terakhir
     }
 
+    // Anti double-tap: kartu terbaca dua kali dalam < 60 detik -> info ulang
+    // (dicek lebih dulu daripada status lengkap, sesuai projects.md §6.1:
+    // double-read RC522 harus dijawab SUDAH_MASUK / SUDAH_PULANG)
+    if ($lastTap && ($nowTs - strtotime($lastTap['tap_time'])) < 60) {
+        $code = $lastTap['tap_type'] === 'masuk' ? 'SUDAH_MASUK' : 'SUDAH_PULANG';
+        json_response(
+            $code,
+            'Presensi ' . strtoupper($lastTap['tap_type']) . ' Anda sudah tercatat pukul ' . jam_indo($lastTap['tap_time'], true) . '.',
+            presensi_payload($member, $group, $lastTap['tap_time'], $lastTap['tap_type'], $lastTap['status']),
+            200
+        );
+    }
+
     // Sudah lengkap (masuk + pulang) -> info ulang, tanpa insert
     if ($hasMasuk && $hasPulang) {
         json_response(
             'SUDAH_LENGKAP',
             'Anda sudah presensi lengkap hari ini (terakhir ' . strtoupper((string) $lastTap['tap_type'])
                 . ' pukul ' . jam_indo($lastTap['tap_time'] ?? null, true) . ').',
-            presensi_payload($member, $group, $lastTap['tap_time'], $lastTap['tap_type'], $lastTap['status']),
-            200
-        );
-    }
-
-    // Anti double-tap: kartu terbaca dua kali dalam < 60 detik -> info ulang
-    if ($lastTap && ($nowTs - strtotime($lastTap['tap_time'])) < 60) {
-        $code = $lastTap['tap_type'] === 'masuk' ? 'SUDAH_MASUK' : 'SUDAH_PULANG';
-        json_response(
-            $code,
-            'Presensi ' . strtoupper($lastTap['tap_type']) . ' Anda sudah tercatat pukul ' . jam_indo($lastTap['tap_time'], true) . '.',
             presensi_payload($member, $group, $lastTap['tap_time'], $lastTap['tap_type'], $lastTap['status']),
             200
         );
