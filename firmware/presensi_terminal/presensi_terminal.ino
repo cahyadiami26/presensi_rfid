@@ -24,6 +24,11 @@
  * =====================================================================
  */
 
+// Tipe HasilPresensi + prototipe fungsi — di header terpisah agar aman
+// terhadap auto-prototype Arduino IDE (lihat komentar di file tersebut).
+// Sengaja menjadi include PERTAMA agar tipe selalu dikenal paling awal.
+#include "hasil_presensi.h"
+
 #include <WiFi.h>
 #include <WebServer.h>
 #include <HTTPClient.h>
@@ -255,17 +260,8 @@ void maintainWiFi() {
 /* =====================================================================
  *  KIRIM PRESENSI KE SERVER
  *  Balasan: {code, message, data{nama, jenis, status_label, tanggal, jam, ...}}
+ *  (struct HasilPresensi & prototipe ada di hasil_presensi.h)
  * ===================================================================== */
-struct HasilPresensi {
-  bool   ok;          // HTTP + JSON berhasil diproses (belum tentu code OK)
-  String code;        // OK, SUDAH_MASUK, KARTU_TIDAK_DITEMUKAN, dst.
-  String message;
-  String nama;
-  String jenis;       // masuk / pulang
-  String statusLabel; // HADIR / TERLAMBAT / PULANG CEPAT / LEBUR
-  String tanggal;
-  String jam;
-};
 
 HasilPresensi kirimPresensi(const String &uid) {
   HasilPresensi h;

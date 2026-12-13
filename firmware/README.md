@@ -120,6 +120,8 @@ kembali ke mode AP.
 
 | Gejala | Solusi |
 |--------|--------|
+| Error kompilasi `'HasilPresensi' does not name a type` | Firmware lama — perbarui ke versi terbaru (`hasil_presensi.h` + `presensi_terminal.ino`). Penyebabnya: auto-prototype Arduino IDE menyisipkan prototipe sebelum definisi struct; struct kini ada di header terpisah |
+| Warning `LiquidCrystal I2C claims to run on avr architecture(s)` | Hanya peringatan metadata library (ditulis untuk AVR) — **tidak berbahaya**, kompilasi & program tetap jalan di ESP32. Boleh diabaikan |
 | LCD blank | Cek alamat I2C (coba `0x3F`), jalankan sketch scanner I2C |
 | `MFRC522 siap (versi reg 0x00)` | Wiring SPI salah — cek SS=5, RST=2, MOSI/MISO/SCK |
 | Terus `Server tidak terjangkau` | Cek URL server (harus `/api/v1/terminal/presensi`) & koneksi jaringan |
