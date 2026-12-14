@@ -504,8 +504,15 @@ untuk fitur "presensi manual / simulasi".
 Request:
 
 ```json
-{ "hwid": "A1B2", "rfid": "04AB112233", "rssi": -55 }
+{ "hwid": "A1B2", "rfid": "04AB112233", "rssi": -55, "waktu": "2026-12-07 08:17:02" }
 ```
+
+| Field    | Keterangan                                                                                                                  |
+|----------|-----------------------------------------------------------------------------------------------------------------------------|
+| `hwid`   | **wajib** — 4 digit HEX terminal yang terdaftar                                                                              |
+| `rfid`   | **wajib** — UID kartu                                                                                                        |
+| `rssi`   | opsional — kekuatan sinyal (informasi)                                                                                       |
+| `waktu`  | opsional — waktu tap `"Y-m-d H:i:s"` untuk **replay antrean offline** (firmware v3 microSD). Maksimal 7 hari ke belakang, tidak boleh lebih dari waktu server + 5 menit. Tanpa field ini = waktu server |
 
 Respons **200** (sukses):
 
@@ -536,10 +543,14 @@ Respons **200** (sukses):
 | `TERMINAL_TIDAK_TERDAFTAR`  | 403  | HWID tidak dikenal / terminal / group nonaktif    |
 | `KARTU_TIDAK_DITEMUKAN`     | 404  | RFID tidak terdaftar pada group terminal          |
 | `ANGGOTA_NONAKTIF`          | 403  | Kartu dikenal tetapi anggota dinonaktifkan        |
+| `TIDAK_VALID`               | 400  | Validasi gagal — JSON rusak / `waktu` tidak valid |
 | `SERVER_ERROR`              | 500  | Galat server                                      |
 
-Aturan waktu dihitung **server** (bukan jam device) — lihat
-[`projects.md`](../projects.md) §6.1.
+Aturan waktu (jam masuk/pulang, status) dihitung dari **waktu tap** —
+field `waktu` bila diisi, selain itu waktu server ([`projects.md`](../projects.md)
+§6.1). Tap replay dari antrean offline firmware v3 dicatat dengan
+**waktu tap aslinya**, bukan waktu pengiriman; tanpa field `waktu`
+(firmware v1/v2, aplikasi Android) perilaku tetap sama seperti sebelumnya.
 
 ---
 

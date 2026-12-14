@@ -23,6 +23,10 @@
 #   - Data uji dibuat dengan prefix "Smoke" dan dibersihkan kembali di
 #     akhir pengujian (bagian K).
 #   - Uji tap memakai data seed: terminal HWID A1B2, kartu Budi 04A1B2C3D4.
+#   - Bagian L (replay tap offline) membuat anggota "Smoke Offline" dengan
+#     RFID acak per run. Anggota yang sudah punya riwayat kehadiran tidak
+#     bisa dihapus via web (immutable) — bersihkan lewat SQL bila perlu
+#     melakukan run ulang penuh (lihat juga catatan cleanup di bawah).
 #   - Ada satu jeda 61 detik (aturan anti double-tap).
 #   - Exit code 0 = semua lulus, 1 = ada yang gagal.
 # ============================================================================
@@ -127,6 +131,11 @@ row_id() { # row_id FILE NEEDLE → id pada baris tabel yang memuat NEEDLE
 
 jfield() { # jfield FILE KEY → nilai "key":"value" ATAU "key":123 pertama
     sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\{0,1\}\([^\",}]*\)\"\{0,1\}[,}].*/\1/p" "$1" | head -1
+}
+
+waktu_lalu() { # waktu_lalu DETIK → "Y-m-d H:i:s" (detik negatif = masa depan)
+    local ts=$(( $(date +%s) - $1 ))
+    date -d "@$ts" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "$ts" '+%Y-%m-%d %H:%M:%S'
 }
 
 section() { printf '\n--- %s ---\n' "$1"; }
@@ -539,6 +548,64 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+section "L. Replay tap offline (parameter waktu — firmware v3 microSD)"
+# ---------------------------------------------------------------------------
+# Simulasi firmware v3: tap yang terekam di microSD saat offline dikirim
+# ulang dengan "waktu" asli. Anggota uji dibuat khusus (RFID acak per run)
+# agar tidak menabrak data run lain.
+RFID_L="$(printf '66%08X' "$(date +%s)")"
+req POST "$BASE_URL/admin/member_form.php" \
+    "csrf_token=$CSRF_AD&employee_code=SMK904&name=Smoke Offline&address=&phone=&email=&position=&division=&rfid1=$RFID_L&rfid2=&is_active=1" \
+    "$JAR_AD" FOLLOW
+expect_body "L0 buat anggota Smoke Offline" "berhasil ditambahkan"
+
+W1="$(waktu_lalu 300)"
+req POST "$BASE_URL/api/v1/terminal/presensi" \
+    "JSON:{\"hwid\":\"A1B2\",\"rfid\":\"$RFID_L\",\"waktu\":\"$W1\"}"
+expect_status "L1 replay masuk (waktu lampau)" 200
+expect_body  "L2 kode OK + jenis masuk" '"jenis":"masuk"'
+expect_body  "L3 jam tercatat = waktu tap asli" "\"jam\":\"${W1#* }\""
+
+W2="$(waktu_lalu 120)"
+req POST "$BASE_URL/api/v1/terminal/presensi" \
+    "JSON:{\"hwid\":\"A1B2\",\"rfid\":\"$RFID_L\",\"waktu\":\"$W2\"}"
+expect_body "L4 replay pulang → jenis pulang" '"jenis":"pulang"'
+
+W3="$(waktu_lalu 60)"
+req POST "$BASE_URL/api/v1/terminal/presensi" \
+    "JSON:{\"hwid\":\"A1B2\",\"rfid\":\"$RFID_L\",\"waktu\":\"$W3\"}"
+expect_body "L5 replay setelah lengkap → SUDAH_LENGKAP" '"code":"SUDAH_LENGKAP"'
+
+W4="$(waktu_lalu 110)"
+req POST "$BASE_URL/api/v1/terminal/presensi" \
+    "JSON:{\"hwid\":\"A1B2\",\"rfid\":\"$RFID_L\",\"waktu\":\"$W4\"}"
+expect_body "L6 replay <60 dtk antar tap → debounce SUDAH_PULANG" '"code":"SUDAH_PULANG"'
+
+req POST "$BASE_URL/api/v1/terminal/presensi" \
+    'JSON:{"hwid":"A1B2","rfid":"04FF123456","waktu":"07/12/2026 08:00"}'
+expect_status "L7 format waktu salah ditolak" 400
+expect_body  "L8 kode TIDAK_VALID (format)" '"code":"TIDAK_VALID"'
+
+req POST "$BASE_URL/api/v1/terminal/presensi" \
+    'JSON:{"hwid":"A1B2","rfid":"04FF123456","waktu":"2026-13-45 99:99:99"}'
+expect_status "L9 tanggal kalender tidak valid ditolak" 400
+
+W_OLD="1999-01-01 00:00:00"
+req POST "$BASE_URL/api/v1/terminal/presensi" \
+    "JSON:{\"hwid\":\"A1B2\",\"rfid\":\"04FF123456\",\"waktu\":\"$W_OLD\"}"
+expect_status "L10 waktu > 7 hari ke belakang ditolak" 400
+
+W_FUT="2099-01-01 00:00:00"
+req POST "$BASE_URL/api/v1/terminal/presensi" \
+    "JSON:{\"hwid\":\"A1B2\",\"rfid\":\"04FF123456\",\"waktu\":\"$W_FUT\"}"
+expect_status "L11 waktu di masa depan ditolak" 400
+expect_body  "L12 pesan TIDAK_VALID (rentang waktu)" '"code":"TIDAK_VALID"'
+
+req POST "$BASE_URL/api/v1/terminal/presensi" \
+    "JSON:{\"hwid\":\"A1B2\",\"rfid\":\"$RFID_L\"}"
+expect_body "L13 tap tanpa parameter waktu tetap normal (kompatibel v1/v2)" '"code":"SUDAH_LENGKAP"'
+
+# ---------------------------------------------------------------------------
 section "K. Bersih-bersih data uji"
 # ---------------------------------------------------------------------------
 req GET "$BASE_URL/admin/members.php" "" "$JAR_AD"
@@ -584,6 +651,15 @@ if [ -n "$AID2" ]; then
     expect_body "K5 hapus admin uji" "berhasil dihapus"
 else
     fail "K5 admin uji tidak ditemukan"
+fi
+
+req GET "$BASE_URL/admin/members.php" "" "$JAR_AD"
+OID="$(row_id "$BODY" "Smoke Offline")"
+if [ -n "$OID" ]; then
+    req POST "$BASE_URL/admin/members.php" "action=delete&id=$OID&csrf_token=$CSRF_AD" "$JAR_AD" FOLLOW
+    expect_body "K7 anggota ber-riwayat tidak bisa dihapus (immutable)" "tidak dapat dihapus"
+else
+    fail "K7 anggota uji offline tidak ditemukan"
 fi
 
 req GET "$BASE_URL/superadmin/groups.php" "" "$JAR_SA"

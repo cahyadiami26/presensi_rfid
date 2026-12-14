@@ -3,12 +3,15 @@
  * HadirQu — API v1: Mesin Presensi Terminal
  *
  * POST /api/v1/terminal/presensi
- * Body: { "hwid": "A1B2", "rfid": "04A1B2C3D4", "rssi": -55 }
+ * Body: { "hwid": "A1B2", "rfid": "04A1B2C3D4", "rssi": -55,
+ *         "waktu": "2026-12-07 08:17:02" }   // opsional — replay offline
  *
  * Alur (lihat projects.md §6):
  *   1. Cocokkan HWID -> terminal aktif -> group
  *   2. Cari anggota dengan RFID tersebut DI DALAM group itu
- *   3. Tentukan jenis & status presensi dari WAKTU SERVER + aturan group
+ *   3. Tentukan jenis & status presensi dari WAKTU TAP + aturan group
+ *      (field "waktu" opsional dari firmware v3 untuk mereplay tap yang
+ *       tersimpan di microSD selama offline; default = waktu server)
  *   4. INSERT log kehadiran (immutable, snapshot rfid + nama)
  *   5. Balas JSON untuk ditampilkan di LCD terminal
  */
@@ -49,6 +52,32 @@ function api_terminal_presensi(): void
     $hwid = strtoupper(trim((string) ($body['hwid'] ?? '')));
     $rfid = normalize_rfid((string) ($body['rfid'] ?? ''));
 
+    /* ---- 0. Validasi field "waktu" (opsional) ----
+     * Diisi firmware v3 saat mereplay tap dari antrean microSD (offline)
+     * — format "Y-m-d H:i:s" (jam dinding lokal). Tanpa field ini, dipakai
+     * waktu server (perilaku firmware v1/v2 & aplikasi Android). */
+    $now = date('Y-m-d H:i:s');
+    $waktuBody = trim((string) ($body['waktu'] ?? ''));
+    if ($waktuBody !== '') {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $waktuBody)) {
+            json_response('TIDAK_VALID', 'Format waktu tidak valid (harus Y-m-d H:i:s).', null, 400);
+        }
+        $wTs    = strtotime($waktuBody);
+        $nowTs0 = strtotime($now); // pembanding se-TZ dengan $wTs (sesama wall clock)
+        if ($wTs === false || date('Y-m-d H:i:s', $wTs) !== $waktuBody) {
+            json_response('TIDAK_VALID', 'Nilai kalender waktu tidak valid.', null, 400);
+        }
+        if ($wTs < $nowTs0 - 7 * 86400) {
+            json_response('TIDAK_VALID', 'Waktu tap terlalu lampau (maksimal 7 hari ke belakang).', null, 400);
+        }
+        if ($wTs > $nowTs0 + 300) {
+            json_response('TIDAK_VALID', 'Waktu tap melebihi waktu server.', null, 400);
+        }
+        $now = $waktuBody;
+    }
+    $today = date('Y-m-d', strtotime($now));
+    $nowTs = strtotime($now);
+
     /* ---- 1. Validasi terminal ---- */
     if (!preg_match('/^[0-9A-F]{4}$/', $hwid)) {
         json_response('TERMINAL_TIDAK_TERDAFTAR', 'HWID terminal tidak valid.', null, 400);
@@ -84,10 +113,9 @@ function api_terminal_presensi(): void
         json_response('ANGGOTA_NONAKTIF', 'Anggota ' . $member['name'] . ' dinonaktifkan.', null, 403);
     }
 
-    /* ---- 3. Keputusan jenis & status berdasarkan WAKTU SERVER ---- */
-    $now    = date('Y-m-d H:i:s');
-    $today  = date('Y-m-d');
-    $nowTs  = strtotime($now);
+    /* ---- 3. Keputusan jenis & status berdasarkan WAKTU TAP
+     * (sudah dinormalisasi di langkah 0: field "waktu" bila diisi,
+     *  selain itu waktu server) ---- */
     $tol    = ((int) $group['toleransi_terlambat']) * 60;
 
     $taps    = db_all(
@@ -172,9 +200,10 @@ function api_terminal_presensi(): void
         json_response('SUDAH_' . strtoupper($tapType), 'Presensi ' . $tapType . ' hari ini sudah tercatat.', null, 200);
     }
 
-    // Perbarui status terminal (last seen + IP)
+    // Perbarui status terminal (last seen + IP) — selalu waktu server riil,
+    // bukan waktu tap (bisa berupa replay historis dari antrean offline)
     db()->prepare('UPDATE terminals SET last_seen = :t, ip_address = :ip WHERE id = :id')
-        ->execute(['t' => $now, 'ip' => $_SERVER['REMOTE_ADDR'] ?? null, 'id' => $terminal['id']]);
+        ->execute(['t' => date('Y-m-d H:i:s'), 'ip' => $_SERVER['REMOTE_ADDR'] ?? null, 'id' => $terminal['id']]);
 
     // Log aktivitas (scope group agar tampil di log admin)
     log_activity('tap', 'attendance', $attendanceId, [

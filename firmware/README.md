@@ -18,6 +18,8 @@ Dokumen terkait: [`projects.md`](../projects.md) §7 & §10, [`README.md`](../RE
 | LED indikator      | `GPIO13` (`ledPin`)                        | Berkedip = presensi sukses     |
 | LED sibuk          | `GPIO14` (`busyledPin`)                    | Menyala saat proses HTTP       |
 | LCD I2C 20×4       | alamat `0x27`                              | SDA 21 / SCL 22 (default)      |
+| RTC DS3231 *(v3)*  | alamat `0x68`                              | I2C bersama LCD (SDA 21 / SCL 22) — tidak bentrok dengan LCD. Pasang baterai CR2032 |
+| microSD *(v3)*     | `CS = GPIO25`                              | SPI bersama MFRC522 (SCK 18, MOSI 23, MISO 19) — CS terpisah |
 
 > **Catatan GPIO12 (MTDI):** pin ini adalah *strapping pin* yang menentukan
 > tegangan flash saat boot. Pastikan buzzer tidak menarik GPIO12 **HIGH**
@@ -36,7 +38,24 @@ MISO     <-----> GPIO19           GND        <-----> GND
 RST      <-----> GPIO2
 3.3V     <-----> 3V3              Buzzer +   <-----> GPIO12 (via transistor)
 GND      <-----> GND              LED 13/14  <-----> GPIO13 / GPIO14 (via resistor)
+
+Modul microSD (v3)      ESP32        RTC DS3231 (v3)    ESP32
+------------------      -----        ---------------    -----
+CS (GPIO25)     <-----> GPIO25      SDA        <-----> GPIO21 (bersama LCD)
+SCK/MOSI/MISO   <-----> GPIO18/23/19 (bersama MFRC522)  SCL        <-----> GPIO22 (bersama LCD)
+VCC             <-----> 5V (modul biru ber-regulator)    VCC        <-----> 5V / 3V3 (sesuai modul)
+GND             <-----> GND        GND        <-----> GND
 ```
+
+> **Catatan v3:**
+> - **CS microSD jangan memakai GPIO 0/2/12/13** — sudah dipakai / pin
+>   strapping (GPIO13 = LED hasil, GPIO12 = buzzer, GPIO2 = RST MFRC522).
+>   Default firmware: `PIN_SD_CS = 25` (alternatif aman: 26/32/33).
+> - Modul RTC **DS3231** direkomendasikan (3,3 V aman untuk ESP32). Bila
+>   memakai modul DS1307, pastikan modul tidak menarik SDA/SCL ke 5 V
+>   (pin ESP32 tidak tahan 5 V) — atau pakai level shifter.
+> - Kartu microSD harus **FAT32**; file antrean offline disimpan di
+>   `/antrian.txt`.
 
 ## 2. Library Arduino IDE
 
@@ -47,9 +66,10 @@ Install via **Tools → Manage Libraries**:
 | **MFRC522**       | Miguel Balboa       | RFID RC522                |
 | **LiquidCrystal_I2C** | Frank de Brabander (atau marcoschwartz) | LCD I2C |
 | **ArduinoJson**   | Benoit Blanchon     | Parse balasan server      |
+| **RTClib**        | Adafruit *(v3)*     | RTC DS3231                |
 
 Bawaan ESP32 core (tidak perlu install): `WiFi.h`, `WebServer.h`,
-`HTTPClient.h`, `Preferences.h`, `SPI.h`, `time.h`, `Wire.h`.
+`HTTPClient.h`, `Preferences.h`, `SPI.h`, `SD.h`, `time.h`, `Wire.h`.
 
 > Jika versi LiquidCrystal_I2C Anda tidak mengenal `lcd.init()`, ganti ke
 > `lcd.begin()` (dua baris di fungsi `setup()`).
@@ -62,6 +82,7 @@ Tersedia **dua versi firmware** (sama-sama didukung):
 |--------|-------|------------------------|---------|
 | `presensi_terminal/` | **v1** | Saat boot menunggu koneksi **20 detik**; gagal → mode AP | Perilaku lama — **tidak diubah** |
 | `presensi_terminal_v2/` | **v2** | Saat boot menunggu koneksi hingga **5 menit** (mengulang `WiFi.begin()` tiap 20 detik); setelah 5 menit gagal → mode AP. Selama menunggu, **tahan tombol BOOT ±3 detik = langsung mode AP** (pengaturan tidak dihapus). Watchdog runtime: putus > 5 menit → mode AP | **Disarankan** — cocok untuk lokasi dengan router yang lambat hidup setelah mati lampu |
+| `presensi_terminal_v3/` | **v3** | Sama dengan v2 | **Paling lengkap** — + **RTC DS3231** (jam/tanggal akurat tanpa WiFi, disinkronkan NTP saat online) + **microSD**: tap yang gagal dikirim (WiFi mati / server down) disimpan ke antrean offline lalu **otomatis dikirim ulang dengan waktu tap asli**. Butuh library `RTClib` + kartu microSD FAT32 |
 
 Selain perilaku WiFi di atas, keduanya identik (alur tap, portal konfigurasi,
 reset pengaturan dengan tahan tombol BOOT saat power-on, dll). Versi firmware
