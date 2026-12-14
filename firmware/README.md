@@ -56,7 +56,20 @@ Bawaan ESP32 core (tidak perlu install): `WiFi.h`, `WebServer.h`,
 
 ## 3. Konfigurasi & Upload
 
-1. Buka `firmware/presensi_terminal/presensi_terminal.ino` dengan Arduino IDE.
+Tersedia **dua versi firmware** (sama-sama didukung):
+
+| Folder | Versi | Perilaku koneksi WiFi | Catatan |
+|--------|-------|------------------------|---------|
+| `presensi_terminal/` | **v1** | Saat boot menunggu koneksi **20 detik**; gagal → mode AP | Perilaku lama — **tidak diubah** |
+| `presensi_terminal_v2/` | **v2** | Saat boot menunggu koneksi hingga **5 menit** (mengulang `WiFi.begin()` tiap 20 detik); setelah 5 menit gagal → mode AP. Selama menunggu, **tahan tombol BOOT ±3 detik = langsung mode AP** (pengaturan tidak dihapus). Watchdog runtime: putus > 5 menit → mode AP | **Disarankan** — cocok untuk lokasi dengan router yang lambat hidup setelah mati lampu |
+
+Selain perilaku WiFi di atas, keduanya identik (alur tap, portal konfigurasi,
+reset pengaturan dengan tahan tombol BOOT saat power-on, dll). Versi firmware
+tampil di LCD saat boot (`HWID: ... | FW v2.0`) dan di halaman konfigurasi AP.
+
+1. Buka sketch yang diinginkan dengan Arduino IDE
+   (`firmware/presensi_terminal/presensi_terminal.ino` **atau**
+   `firmware/presensi_terminal_v2/presensi_terminal_v2.ino`).
 2. **Ubah HWID** di bagian atas sketch — 4 digit HEX, **unik per unit**
    (harus cocok dengan data di web HadirQu → Admin → Terminal):
 
@@ -120,6 +133,7 @@ kembali ke mode AP.
 
 | Gejala | Solusi |
 |--------|--------|
+| WiFi sering masuk mode AP setelah mati lampu | Router belum selesai booting saat ESP32 mencoba koneksi — gunakan **firmware v2** (`presensi_terminal_v2/`) yang menunggu koneksi hingga 5 menit |
 | Error kompilasi `'HasilPresensi' does not name a type` | Firmware lama — perbarui ke versi terbaru (`hasil_presensi.h` + `presensi_terminal.ino`). Penyebabnya: auto-prototype Arduino IDE menyisipkan prototipe sebelum definisi struct; struct kini ada di header terpisah |
 | Warning `LiquidCrystal I2C claims to run on avr architecture(s)` | Hanya peringatan metadata library (ditulis untuk AVR) — **tidak berbahaya**, kompilasi & program tetap jalan di ESP32. Boleh diabaikan |
 | LCD blank | Cek alamat I2C (coba `0x3F`), jalankan sketch scanner I2C |
