@@ -18,8 +18,8 @@ Dokumen terkait: [`projects.md`](../projects.md) §7 & §10, [`README.md`](../RE
 | LED indikator      | `GPIO13` (`ledPin`)                        | Berkedip = presensi sukses     |
 | LED sibuk          | `GPIO14` (`busyledPin`)                    | Menyala saat proses HTTP       |
 | LCD I2C 20×4       | alamat `0x27`                              | SDA 21 / SCL 22 (default)      |
-| RTC DS3231 *(v3)*  | alamat `0x68`                              | I2C bersama LCD (SDA 21 / SCL 22) — tidak bentrok dengan LCD. Pasang baterai CR2032 |
-| microSD *(v3)*     | `CS = GPIO25`                              | SPI bersama MFRC522 (SCK 18, MOSI 23, MISO 19) — CS terpisah |
+| RTC DS3231 *(v3, v4 mode 2/3)* | alamat `0x68`        | I2C bersama LCD (SDA 21 / SCL 22) — tidak bentrok dengan LCD. Pasang baterai CR2032 |
+| microSD *(v3, v4 mode 2/3)*    | `CS = GPIO25`        | SPI bersama MFRC522 (SCK 18, MOSI 23, MISO 19) — CS terpisah |
 
 > **Catatan GPIO12 (MTDI):** pin ini adalah *strapping pin* yang menentukan
 > tegangan flash saat boot. Pastikan buzzer tidak menarik GPIO12 **HIGH**
@@ -66,7 +66,7 @@ Install via **Tools → Manage Libraries**:
 | **MFRC522**       | Miguel Balboa       | RFID RC522                |
 | **LiquidCrystal_I2C** | Frank de Brabander (atau marcoschwartz) | LCD I2C |
 | **ArduinoJson**   | Benoit Blanchon     | Parse balasan server      |
-| **RTClib**        | Adafruit *(v3)*     | RTC DS3231                |
+| **RTClib**        | Adafruit            | RTC DS3231 (v3 & v4 mode 2/3) |
 
 Bawaan ESP32 core (tidak perlu install): `WiFi.h`, `WebServer.h`,
 `HTTPClient.h`, `Preferences.h`, `SPI.h`, `SD.h`, `time.h`, `Wire.h`.
@@ -76,21 +76,51 @@ Bawaan ESP32 core (tidak perlu install): `WiFi.h`, `WebServer.h`,
 
 ## 3. Konfigurasi & Upload
 
-Tersedia **dua versi firmware** (sama-sama didukung):
+Tersedia **empat versi firmware** (sama-sama didukung):
 
 | Folder | Versi | Perilaku koneksi WiFi | Catatan |
 |--------|-------|------------------------|---------|
 | `presensi_terminal/` | **v1** | Saat boot menunggu koneksi **20 detik**; gagal → mode AP | Perilaku lama — **tidak diubah** |
 | `presensi_terminal_v2/` | **v2** | Saat boot menunggu koneksi hingga **5 menit** (mengulang `WiFi.begin()` tiap 20 detik); setelah 5 menit gagal → mode AP. Selama menunggu, **tahan tombol BOOT ±3 detik = langsung mode AP** (pengaturan tidak dihapus). Watchdog runtime: putus > 5 menit → mode AP | **Disarankan** — cocok untuk lokasi dengan router yang lambat hidup setelah mati lampu |
-| `presensi_terminal_v3/` | **v3** | Sama dengan v2 | **Paling lengkap** — + **RTC DS3231** (jam/tanggal akurat tanpa WiFi, disinkronkan NTP saat online) + **microSD**: tap yang gagal dikirim (WiFi mati / server down) disimpan ke antrean offline lalu **otomatis dikirim ulang dengan waktu tap asli**. Butuh library `RTClib` + kartu microSD FAT32 |
+| `presensi_terminal_v3/` | **v3** | Sama dengan v2 | + **RTC DS3231** (jam/tanggal akurat tanpa WiFi, disinkronkan NTP saat online) + **microSD**: tap yang gagal dikirim (WiFi mati / server down) disimpan ke antrean offline lalu **otomatis dikirim ulang dengan waktu tap asli**. Butuh library `RTClib` + kartu microSD FAT32 |
+| `presensi_terminal_v4/` | **v4** | **Pilih lewat `MODE_OPERASI` (1/2/3)** — lihat tabel mode di bawah | **Terbaru** — satu sketch untuk semua variasi hardware: `1` = full online (seperti v2, **tanpa** RTC/microSD), `2` = online + antrean offline (seperti v3), `3` = **full offline**: tap dicatat ke microSD **format CSV** dengan waktu RTC |
 
-Selain perilaku WiFi di atas, keduanya identik (alur tap, portal konfigurasi,
+Selain perilaku di atas, semua versi identik (alur tap, portal konfigurasi,
 reset pengaturan dengan tahan tombol BOOT saat power-on, dll). Versi firmware
-tampil di LCD saat boot (`HWID: ... | FW v2.0`) dan di halaman konfigurasi AP.
+tampil di LCD saat boot (`HWID: ... | FW vX.Y`) dan di halaman konfigurasi AP.
+
+### Mode Operasi (firmware v4)
+
+Atur `#define MODE_OPERASI` di **awal** `presensi_terminal_v4.ino`
+(sebelum baris `#include`), lalu upload:
+
+| Mode | Nama | Perilaku | Hardware |
+|------|------|----------|----------|
+| `1` | **Full online** | Tap langsung ke server (identik firmware v2). WiFi mati → tap ditolak di LCD | ESP32 + MFRC522 + LCD + buzzer + LED — **TANPA** RTC & microSD |
+| `2` | **Online + simpan** | Tap ke server; bila gagal (WiFi mati / server down) disimpan ke antrean `/antrian.txt` di microSD dan **otomatis dikirim ulang** saat online dengan waktu tap asli (identik firmware v3) | + RTC DS3231 + microSD *(opsional — degradasi mulus bila tidak terpasang)* |
+| `3` | **Full offline** | Tanpa WiFi/server. Setiap tap dicatat ke microSD **format CSV** dengan waktu RTC | + RTC DS3231 + microSD *(wajib)* |
+
+**Format CSV mode 3** — folder per bulan, file per tanggal:
+
+```
+/12-2026/07-12-2026.csv        <- folder MM-YYYY, file DD-MM-YYYY.csv
+
+tanggal,jam,rfid,hwid
+07-12-2026,07:30:11,04A1B2C3D4,A1B2
+07-12-2026,16:05:42,04A1B2C3D4,A1B2
+```
+
+- Baris judul kolom otomatis ditulis saat file dibuat; folder/file dibuat
+  otomatis saat ada tap pertama pada hari/bulan tersebut.
+- Kolom `tanggal` = `DD-MM-YYYY`, `jam` = `HH:MM:SS` (waktu RTC),
+  `rfid` = UID kartu, `hwid` = kode terminal.
+- LCD tap sukses: "PRESENSI TERSIMPAN" + path file CSV di layar.
+- Bila perangkat bermasalah, LCD menampilkan `SD ERROR!!` / `RTC ERROR!!`
+  (mode 3 membutuhkan keduanya untuk data yang valid).
 
 1. Buka sketch yang diinginkan dengan Arduino IDE
-   (`firmware/presensi_terminal/presensi_terminal.ino` **atau**
-   `firmware/presensi_terminal_v2/presensi_terminal_v2.ino`).
+   (`presensi_terminal/`, `presensi_terminal_v2/`, `presensi_terminal_v3/`,
+   atau `presensi_terminal_v4/` — untuk v4, atur `MODE_OPERASI` lebih dulu).
 2. **Ubah HWID** di bagian atas sketch — 4 digit HEX, **unik per unit**
    (harus cocok dengan data di web HadirQu → Admin → Terminal):
 
